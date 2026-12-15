@@ -606,7 +606,7 @@ Work in this order. Do not start a phase until the previous one passes its check
 - 2026-12-15: Semantic colours keep the spec's hues for fills/borders; text uses darker (light theme) / lighter (dark theme) shades of the same hue to meet WCAG AA (`--pk-text` etc. in `styles/tokens.css`).
 - 2026-12-15: FD builder supports click-to-select (keyboard friendly), drag in the diagram (single-attribute LHS) and typed text, all in sync.
 - 2026-12-15: `engine/detect.ts` (`checkFDOnRows`) added for the Dependency Detective — returns counter-example rows.
-- 2026-12-15: `/dev/components` is a developer gallery (noindex) for checking components; remove or hide before the public launch.
+- 2026-12-15: `/dev/components` is a developer gallery for checking components; it returns 404 in production builds.
 - 2026-12-15: Lessons use `<LessonShell>` with one `<Screen title visual>` per idea; the lesson is marked complete on reaching its last screen.
 - 2026-12-15: Module 0 shows the original one-row-per-order export first, then explains that staff expanded it to one row per product; the anomaly demos use that expanded sheet (its product columns make the anomalies visible). Module 5 names the expansion as 1NF.
 - 2026-12-15: Lesson URLs are `/learn/<module>/<lesson>`; lesson metadata (titles, minutes, "You'll need" links) lives in `content/course.ts`. Lesson pages export `instant = false` (they are all prerendered from `generateStaticParams`).
