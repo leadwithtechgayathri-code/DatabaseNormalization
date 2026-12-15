@@ -614,3 +614,4 @@ Work in this order. Do not start a phase until the previous one passes its check
 - 2026-12-15: The theme/motion script runs through `next/script` with `strategy="beforeInteractive"` to avoid a flash of the wrong theme.
 - 2026-12-15: Progress-dependent UI (Continue card, module %) waits for `useHydrated()` so server HTML matches the first client render.
 - 2026-12-15: The landing hero loop is pausable (WCAG 2.2.2); with reduce motion it does not loop and offers a "Show after" button instead.
+- 2026-12-15: Deployed on Vercel (Hobby, project `database-normalization`) at https://database-normalization-seven.vercel.app. Vercel builds from the GitHub repo; every push to `main` redeploys.
