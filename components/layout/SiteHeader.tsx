@@ -13,7 +13,6 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (

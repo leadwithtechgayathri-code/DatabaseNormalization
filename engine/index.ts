@@ -5,3 +5,4 @@ export * from "./closure";
 export * from "./keys";
 export * from "./normalForms";
 export * from "./anomalies";
+export * from "./detect";

@@ -5,6 +5,7 @@ import { site } from "@/config/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Footer } from "@/components/layout/Footer";
 import { preferencesScript } from "@/components/layout/preferences";
+import { MotionProvider } from "@/components/layout/MotionProvider";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <SiteHeader />
         <main id="main" className="flex-1">
-          {children}
+          <MotionProvider>{children}</MotionProvider>
         </main>
         <Footer />
       </body>

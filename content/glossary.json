@@ -1,0 +1,212 @@
+[
+  {
+    "id": "table",
+    "term": "Table",
+    "plain": "A grid of data with named columns, where each row describes one thing.",
+    "formal": "Informal name for a relation: a set of tuples over a fixed set of attributes.",
+    "lesson": "/learn/0/1"
+  },
+  {
+    "id": "row",
+    "term": "Row (tuple)",
+    "plain": "One line of a table — one order item, one customer, one product.",
+    "formal": "A tuple: one value for each attribute of the relation.",
+    "lesson": "/learn/0/1"
+  },
+  {
+    "id": "column",
+    "term": "Column (attribute)",
+    "plain": "A named property every row has, like CustomerCity.",
+    "formal": "An attribute: a name paired with a domain of allowed values.",
+    "lesson": "/learn/0/1"
+  },
+  {
+    "id": "redundancy",
+    "term": "Redundancy",
+    "plain": "The same fact written in more than one place.",
+    "formal": "Storing a value that could be derived from another stored copy of the same fact.",
+    "lesson": "/learn/0/2"
+  },
+  {
+    "id": "insertion-anomaly",
+    "term": "Insertion anomaly",
+    "plain": "You can't record a fact until some unrelated fact exists too.",
+    "formal": "Inability to insert a tuple representing one fact without also supplying values for attributes of another fact (often part of the key).",
+    "lesson": "/learn/0/3"
+  },
+  {
+    "id": "update-anomaly",
+    "term": "Update anomaly",
+    "plain": "Changing one fact means editing many rows, and missing one makes them disagree.",
+    "formal": "An update to one fact must be applied to several tuples to keep the relation consistent.",
+    "lesson": "/learn/0/4"
+  },
+  {
+    "id": "deletion-anomaly",
+    "term": "Deletion anomaly",
+    "plain": "Deleting one thing accidentally deletes another fact you wanted to keep.",
+    "formal": "Deleting a tuple to remove one fact also removes the only record of a different fact.",
+    "lesson": "/learn/0/5"
+  },
+  {
+    "id": "normalization",
+    "term": "Normalization",
+    "plain": "Reorganising tables so each fact is stored exactly once.",
+    "formal": "Decomposing relations to satisfy successive normal forms, removing redundancy caused by functional and multivalued dependencies.",
+    "lesson": "/learn/0/6"
+  },
+  {
+    "id": "relation",
+    "term": "Relation",
+    "plain": "The formal name for a table.",
+    "formal": "A set of tuples over attributes A1…An, where each value comes from the attribute's domain.",
+    "lesson": "/learn/1/1"
+  },
+  {
+    "id": "domain",
+    "term": "Domain",
+    "plain": "The allowed values for a column, like 'positive whole numbers' for Qty.",
+    "formal": "The set of atomic values an attribute may take.",
+    "lesson": "/learn/1/1"
+  },
+  {
+    "id": "degree",
+    "term": "Degree",
+    "plain": "How many columns a table has.",
+    "formal": "The number of attributes in a relation schema.",
+    "lesson": "/learn/1/1"
+  },
+  {
+    "id": "cardinality",
+    "term": "Cardinality",
+    "plain": "How many rows a table has.",
+    "formal": "The number of tuples in a relation instance.",
+    "lesson": "/learn/1/1"
+  },
+  {
+    "id": "atomic",
+    "term": "Atomic value",
+    "plain": "One value per cell — not a list.",
+    "formal": "A value the data model treats as indivisible.",
+    "lesson": "/learn/1/2"
+  },
+  {
+    "id": "superkey",
+    "term": "Superkey",
+    "plain": "A set of columns that never repeats, so it picks out exactly one row.",
+    "formal": "A set of attributes X such that X → R (X functionally determines every attribute).",
+    "lesson": "/learn/1/3"
+  },
+  {
+    "id": "candidate-key",
+    "term": "Candidate key",
+    "plain": "A superkey with nothing extra: drop any column and it stops working.",
+    "formal": "A minimal superkey.",
+    "lesson": "/learn/1/3"
+  },
+  {
+    "id": "primary-key",
+    "term": "Primary key (PK)",
+    "plain": "The candidate key the designer picks to identify rows.",
+    "formal": "The candidate key chosen to identify tuples; its attributes may not be NULL.",
+    "lesson": "/learn/1/3"
+  },
+  {
+    "id": "alternate-key",
+    "term": "Alternate key",
+    "plain": "A candidate key that wasn't picked as the primary key.",
+    "formal": "Any candidate key other than the primary key.",
+    "lesson": "/learn/1/3"
+  },
+  {
+    "id": "composite-key",
+    "term": "Composite key",
+    "plain": "A key made of two or more columns, like {OrderID, ProductID}.",
+    "formal": "A candidate key with more than one attribute.",
+    "lesson": "/learn/1/4"
+  },
+  {
+    "id": "prime-attribute",
+    "term": "Prime attribute",
+    "plain": "A column that is part of some candidate key.",
+    "formal": "An attribute that belongs to at least one candidate key.",
+    "lesson": "/learn/1/4"
+  },
+  {
+    "id": "foreign-key",
+    "term": "Foreign key (FK)",
+    "plain": "A column that points to a row in another table.",
+    "formal": "A set of attributes whose values must match the primary key of a referenced relation (or be NULL).",
+    "lesson": "/learn/1/5"
+  },
+  {
+    "id": "referential-integrity",
+    "term": "Referential integrity",
+    "plain": "Every pointer must point at something that exists.",
+    "formal": "Every non-NULL foreign-key value appears as a primary-key value in the referenced relation.",
+    "lesson": "/learn/1/5"
+  },
+  {
+    "id": "functional-dependency",
+    "term": "Functional dependency (FD)",
+    "plain": "X → Y: knowing X tells you exactly one Y.",
+    "formal": "X → Y holds if any two tuples that agree on X also agree on Y.",
+    "lesson": "/learn/2/1"
+  },
+  {
+    "id": "determinant",
+    "term": "Determinant",
+    "plain": "The left side of an FD — the thing you know.",
+    "formal": "X in the dependency X → Y.",
+    "lesson": "/learn/2/1"
+  },
+  {
+    "id": "trivial-fd",
+    "term": "Trivial FD",
+    "plain": "An FD that says nothing new, like {A, B} → A.",
+    "formal": "X → Y with Y ⊆ X.",
+    "lesson": "/learn/2/3"
+  },
+  {
+    "id": "full-fd",
+    "term": "Full functional dependency",
+    "plain": "Y needs all of X; no smaller part of X is enough.",
+    "formal": "X → Y such that no proper subset X' ⊂ X has X' → Y.",
+    "lesson": "/learn/2/4"
+  },
+  {
+    "id": "partial-dependency",
+    "term": "Partial dependency",
+    "plain": "A column depends on only part of a composite key.",
+    "formal": "A non-prime attribute A with X → A where X is a proper subset of a candidate key.",
+    "lesson": "/learn/2/5"
+  },
+  {
+    "id": "transitive-dependency",
+    "term": "Transitive dependency",
+    "plain": "A column depends on the key only through another non-key column.",
+    "formal": "Key → X → A where X is not a superkey and A is non-prime (and A ∉ X).",
+    "lesson": "/learn/2/6"
+  },
+  {
+    "id": "armstrong-axioms",
+    "term": "Armstrong's axioms",
+    "plain": "Three rules for deriving new FDs from known ones.",
+    "formal": "Reflexivity (Y ⊆ X ⇒ X → Y), augmentation (X → Y ⇒ XZ → YZ), transitivity (X → Y, Y → Z ⇒ X → Z).",
+    "lesson": "/learn/3/1"
+  },
+  {
+    "id": "closure",
+    "term": "Attribute closure X⁺",
+    "plain": "Everything you can work out once you know X.",
+    "formal": "The set of all attributes A such that X → A follows from F.",
+    "lesson": "/learn/3/3"
+  },
+  {
+    "id": "minimal-cover",
+    "term": "Minimal cover",
+    "plain": "The smallest tidy set of FDs that says the same thing.",
+    "formal": "An FD set equivalent to F with single-attribute right sides, no extraneous left-side attributes and no redundant FDs.",
+    "lesson": "/learn/3/5"
+  }
+]
