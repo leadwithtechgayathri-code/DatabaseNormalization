@@ -1,0 +1,186 @@
+<Screen layer="intuition" title="Pointing at another table">
+
+In lesson 0.6 we previewed the clean design: `Orders` and `Customers` are separate tables. But an order still needs to say **who** placed it.
+
+Instead of copying Priya's name and city into each order, the order just stores her ID, `C1`. That ID **points** to her row in `Customers`.
+
+A column that points at another table's key is a **foreign key**.
+
+</Screen>
+
+<Screen layer="visual" title="Try to break the link" visual={<ForeignKeyDemo />}>
+
+`Orders.CustomerID` (marked FK) points at `Customers.CustomerID` (PK).
+
+Try the buttons:
+
+- Add an order for **C9**, a customer that doesn't exist.
+- Add an order for **C3**, who does exist.
+- Delete customer **C1**, who has orders.
+
+The database protects the links.
+
+</Screen>
+
+<Screen layer="formal" title="Foreign keys and referential integrity">
+
+> A <TermLink id="foreign-key">foreign key</TermLink> (FK) is a set of attributes in one table whose values must match the **primary key** of another table (or be empty).
+
+> <TermLink id="referential-integrity">Referential integrity</TermLink> means every foreign key
+> value points at a row that really exists.
+
+The database enforces it in two directions:
+
+1. **Insert or update the child** (`Orders`): the customer must exist.
+2. **Delete or change the parent** (`Customers`): blocked while orders still point at it. (Some designs instead cascade the delete or set the FK to empty.)
+
+Foreign keys are how normalized tables stay connected after we split them.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="1.5-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "In the final design, OrderItems has OrderID and ProductID. What are they?",
+      options: [
+        {
+          text: "Both are foreign keys, and together they form the primary key",
+          correct: true,
+          explanation:
+            "OrderID points to Orders, ProductID points to Products, and the pair identifies each order line.",
+        },
+        {
+          text: "Only OrderID is a foreign key",
+          correct: false,
+          explanation: "ProductID also points at Products.",
+        },
+        {
+          text: "Neither — foreign keys can't be part of a primary key",
+          correct: false,
+          explanation: "They often are, in linking tables like this.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A foreign key stores another table's key to link rows instead of copying data.",
+    "Referential integrity: every FK value must match an existing row.",
+    "The database blocks orphans on insert and protects parents on delete.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Copying the customer\'s name into Orders "to save a lookup".',
+      fix: "That brings back redundancy and the update anomaly. Store the ID; join when you need the name.",
+    },
+    {
+      mistake: "Assuming a foreign key must have the same name as the key it points to.",
+      fix: "Names often match, but what matters is the declared link (e.g. Orders.PlacedBy → Customers.CustomerID).",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+In SQL you declare `FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID)`, often with `ON DELETE RESTRICT` or `ON DELETE CASCADE`. Some large systems skip FK constraints for speed and enforce links in application code — at the risk of orphaned rows.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Student records"
+  solution={<DatasetKeyFinder dataset="students" />}
+>
+
+A college's `Students` table: each student has a StudentID, a roll number and a college email — all unique. Names can repeat.
+
+<DatasetTable dataset="students" />
+
+List the candidate keys. Which would you choose as the primary key, and why? Which attributes are prime?
+
+</TryItElsewhere>
+
+<Quiz
+  id="1.5"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does Orders.CustomerID being a foreign key guarantee?",
+      options: [
+        {
+          text: "Every order's CustomerID matches a real customer (or is empty)",
+          correct: true,
+          explanation: "That's referential integrity.",
+        },
+        {
+          text: "Every customer has at least one order",
+          correct: false,
+          explanation: "Customers can have no orders.",
+        },
+        {
+          text: "CustomerID is unique in Orders",
+          correct: false,
+          explanation: "One customer can have many orders, so it repeats.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt:
+        "Customer C1 has three orders. With a restricting foreign key, what happens if you delete C1?",
+      options: [
+        {
+          text: "The delete is blocked",
+          correct: true,
+          explanation: "Otherwise three orders would point at nothing.",
+        },
+        {
+          text: "C1 is deleted and the orders keep C1",
+          correct: false,
+          explanation: "That would leave orphans, which referential integrity forbids.",
+        },
+        {
+          text: "The orders move to another customer",
+          correct: false,
+          explanation: "The database never reassigns rows like that.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Why use a foreign key instead of copying the customer's details into Orders?",
+      options: [
+        {
+          text: "Each customer fact is stored once, avoiding update anomalies",
+          correct: true,
+          explanation: "One copy means one place to change.",
+        },
+        {
+          text: "Foreign keys make tables bigger",
+          correct: false,
+          explanation: "They usually make the design smaller and safer.",
+        },
+        {
+          text: "SQL requires it",
+          correct: false,
+          explanation: "It's a design choice for correctness.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

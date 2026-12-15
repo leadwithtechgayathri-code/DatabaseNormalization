@@ -1,0 +1,92 @@
+/** "Try it elsewhere" practice datasets (CLAUDE.md §8.10). Never the main teaching example. */
+import { relation } from "../make";
+
+/** Module 0 — a library's loans sheet. */
+export const library = relation(
+  "Loans",
+  ["LoanID", "LoanDate", "MemberID", "MemberName", "BookID", "Title", "Author"],
+  `LoanID -> LoanDate, MemberID, BookID
+   MemberID -> MemberName
+   BookID -> Title, Author`,
+  [
+    {
+      LoanID: "L1",
+      LoanDate: "2026-02-01",
+      MemberID: "M1",
+      MemberName: "Anu",
+      BookID: "B1",
+      Title: "Ponniyin Selvan",
+      Author: "Kalki",
+    },
+    {
+      LoanID: "L2",
+      LoanDate: "2026-02-03",
+      MemberID: "M2",
+      MemberName: "Karthik",
+      BookID: "B1",
+      Title: "Ponniyin Selvan",
+      Author: "Kalki",
+    },
+    {
+      LoanID: "L3",
+      LoanDate: "2026-02-04",
+      MemberID: "M1",
+      MemberName: "Anu",
+      BookID: "B2",
+      Title: "Wings of Fire",
+      Author: "A. P. J. Abdul Kalam",
+    },
+    {
+      LoanID: "L4",
+      LoanDate: "2026-02-07",
+      MemberID: "M3",
+      MemberName: "Divya",
+      BookID: "B3",
+      Title: "The Guide",
+      Author: "R. K. Narayan",
+    },
+    {
+      LoanID: "L5",
+      LoanDate: "2026-02-09",
+      MemberID: "M2",
+      MemberName: "Karthik",
+      BookID: "B2",
+      Title: "Wings of Fire",
+      Author: "A. P. J. Abdul Kalam",
+    },
+  ],
+);
+
+/** Module 1 — student records with three ways to identify a student. */
+export const students = relation(
+  "Students",
+  ["StudentID", "RollNo", "Email", "Name", "Dept"],
+  `StudentID -> RollNo, Email, Name, Dept
+   RollNo -> StudentID
+   Email -> StudentID`,
+  [
+    { StudentID: "S1", RollNo: "21CS001", Email: "s1@college.edu", Name: "Harini", Dept: "CSE" },
+    { StudentID: "S2", RollNo: "21EC014", Email: "s2@college.edu", Name: "Naveen", Dept: "ECE" },
+    { StudentID: "S3", RollNo: "21CS002", Email: "s3@college.edu", Name: "Harini", Dept: "CSE" },
+  ],
+);
+
+/** Module 2 — hospital visits; FDs come from the rules in the exercise text. */
+export const hospital = relation(
+  "Visits",
+  ["VisitID", "VisitDate", "PatientID", "PatientName", "DoctorID", "DoctorName", "Speciality"],
+  `VisitID -> VisitDate, PatientID, DoctorID
+   PatientID -> PatientName
+   DoctorID -> DoctorName, Speciality`,
+);
+
+/** Module 3 — abstract relation for closure practice. */
+export const abstractR = relation("R", ["A", "B", "C", "D", "E"], `A -> B; B -> C; C, D -> E`);
+
+/** Module 4 — flight bookings with two candidate keys. */
+export const flightBookings = relation(
+  "Bookings",
+  ["Passenger", "FlightNo", "FlightDate", "Seat"],
+  `FlightNo, FlightDate, Seat -> Passenger
+   Passenger, FlightNo, FlightDate -> Seat`,
+);

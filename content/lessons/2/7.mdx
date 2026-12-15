@@ -1,0 +1,157 @@
+<Screen layer="intuition" title="Draw it to see it">
+
+A list of FDs is hard to read. A picture makes the structure jump out: what depends on the whole key, what hangs off part of it, and what hangs off something else entirely.
+
+You've been looking at these diagrams all module. Now you'll draw one yourself.
+
+</Screen>
+
+<Screen layer="visual" title="Anatomy of a dependency diagram" visual={<DatasetFDGraph dataset="orders1NF" />}>
+
+- **Boxes** are attributes. Key attributes are marked PK.
+- **Arrows** are FDs, pointing from determinant to dependent.
+- A **small dot** joins a multi-attribute left side: `OrderID` and `ProductID` meet at the dot, then one arrow goes to `Qty`.
+- **Colour + label** show the type: partial (orange), transitive (purple), full key dependency (green).
+
+The list under the diagram says the same thing in words, in case colours are hard to tell apart.
+
+</Screen>
+
+<Screen layer="formal" title="Reading a diagram">
+
+> A <TermLink id="dependency-diagram">dependency diagram</TermLink> shows a table's FDs as a graph: attributes are nodes and `X → Y` is an arrow from X to Y.
+
+A quick read of any diagram:
+
+1. Find the key — the attributes everything else can be reached from.
+2. Arrows from the **whole key**: fine.
+3. Arrows from **part of the key** to a non-key attribute: **partial**.
+4. Arrows from a **non-key** attribute to a non-key attribute: **transitive**.
+
+</Screen>
+
+<Screen layer="practice" title="Draw the store's rules" visual={<BuildFDsChallenge dataset="orders1NF" />}>
+
+Here are QuantixKart's business rules in words:
+
+1. Every order has one date and is placed by one customer.
+2. Every customer has one name and one city.
+3. Every product has one name, one category and one price.
+4. Each product in an order has one quantity.
+
+Build the dependencies on the right: click attributes, drag arrows, or type them. Then press **Check against the store's rules**.
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Dependency diagrams show attributes as boxes and FDs as arrows.",
+    "A dot joins a multi-attribute determinant.",
+    "Arrows from part of the key are partial; arrows from a non-key are transitive.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Drawing OrderID → Qty and ProductID → Qty as two arrows.",
+      fix: "Qty needs both. Join them at a dot, then draw one arrow.",
+    },
+    {
+      mistake: "Drawing arrows backwards.",
+      fix: "Arrows go from what you know to what you learn.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Teams rarely draw formal FD diagrams day to day, but whiteboard sketches with arrows like these are how many schema discussions start.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Hospital visits"
+  solution={<DatasetFDGraph dataset="hospital" />}
+>
+
+A hospital records `Visits(VisitID, VisitDate, PatientID, PatientName, DoctorID, DoctorName, Speciality)`. Its rules:
+
+- Each visit is on one date, for one patient, with one doctor.
+- Each patient has one name.
+- Each doctor has one name and one speciality.
+
+Write the FDs, find the key and label each FD as full, partial or transitive. Then check against the diagram in the answer.
+
+</TryItElsewhere>
+
+<Quiz
+  id="2.7"
+  questions={[
+    {
+      id: "q1",
+      prompt: "In a diagram, what does a small dot joining OrderID and ProductID mean?",
+      options: [
+        {
+          text: "Together they are the determinant of the arrow that leaves the dot",
+          correct: true,
+          explanation: "It shows a multi-attribute left side.",
+        },
+        {
+          text: "They are foreign keys",
+          correct: false,
+          explanation: "The dot is about FDs, not foreign keys.",
+        },
+        {
+          text: "They determine each other",
+          correct: false,
+          explanation: "Neither determines the other here.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt:
+        "An arrow goes from a non-key attribute to another non-key attribute. What kind of dependency is it?",
+      options: [
+        {
+          text: "Transitive",
+          correct: true,
+          explanation: "The dependent reaches the key only through the non-key.",
+        },
+        {
+          text: "Partial",
+          correct: false,
+          explanation: "Partial needs the determinant to be part of a key.",
+        },
+        {
+          text: "Full",
+          correct: false,
+          explanation:
+            "Full is about needing the whole left side; the problem here is the determinant isn't a key.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "In the hospital exercise, what kind of dependency is DoctorID → Speciality?",
+      options: [
+        {
+          text: "Transitive",
+          correct: true,
+          explanation: "The key is VisitID; DoctorID isn't a key and Speciality is non-prime.",
+        },
+        {
+          text: "Partial",
+          correct: false,
+          explanation: "The key is a single attribute, so nothing is partial.",
+        },
+        { text: "Trivial", correct: false, explanation: "Speciality isn't on the left." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

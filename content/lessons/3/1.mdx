@@ -1,0 +1,150 @@
+<Screen layer="intuition" title="Rules you didn't write down">
+
+QuantixKart wrote four rules. One says an order has one customer. Another says a customer has one city.
+
+Nobody wrote "an order has one customer city". But it's obviously true: the order decides the customer, and the customer decides the city.
+
+New dependencies can be **derived** from the ones we know. Armstrong's axioms are the three rules for doing it safely.
+
+</Screen>
+
+<Screen layer="visual" title="Watch a derivation" visual={<ProofPlayer dataset="orders1NF" target="OrderID -> CustomerCity" />}>
+
+Step through the proof of `OrderID → CustomerCity`. Each line is either **given** (one of the store's rules) or follows from earlier lines by a named rule.
+
+You can type a different target, like `OrderID -> CustomerName` or `OrderID, ProductID -> UnitPrice`. If it can't be derived, the player says so.
+
+</Screen>
+
+<Screen layer="formal" title="Armstrong's axioms">
+
+For sets of attributes X, Y and Z:
+
+1. **Reflexivity** — if `Y ⊆ X`, then `X → Y`. (Trivial FDs, lesson 2.3.) Example: `OrderID, ProductID → ProductID`.
+2. **Augmentation** — if `X → Y`, then `XZ → YZ`. Adding the same attributes to both sides keeps it true. Example: `ProductID → UnitPrice` gives `ProductID, OrderID → UnitPrice, OrderID`.
+3. **Transitivity** — if `X → Y` and `Y → Z`, then `X → Z`. Example: `OrderID → CustomerID` and `CustomerID → CustomerCity` give `OrderID → CustomerCity`.
+
+These <TermLink id="armstrong-axioms">axioms</TermLink> are:
+
+- **sound** — everything they derive really holds, and
+- **complete** — every FD that holds can be derived with them.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="3.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "From ProductID → Category, which axiom gives ProductID, OrderID → Category, OrderID?",
+      options: [
+        { text: "Augmentation", correct: true, explanation: "Add OrderID to both sides." },
+        {
+          text: "Transitivity",
+          correct: false,
+          explanation: "Transitivity chains two FDs; here we only have one.",
+        },
+        {
+          text: "Reflexivity",
+          correct: false,
+          explanation: "Reflexivity gives trivial FDs; Category isn't on the left.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Reflexivity: a set determines any part of itself.",
+    "Augmentation: add the same attributes to both sides.",
+    "Transitivity: X → Y and Y → Z give X → Z.",
+    "The axioms are sound and complete: they derive exactly the FDs that hold.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Adding attributes to only one side and calling it augmentation.",
+      fix: "Adding to the left only is fine (it follows from the axioms), but augmentation adds the same set to both sides.",
+    },
+    {
+      mistake: "Removing attributes from the left side.",
+      fix: "XZ → Y does not mean X → Y. You can't drop determinant attributes without proof.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+You won't write axiom proofs at work. But every tool that checks keys or normal forms is built on these rules — and knowing them lets you spot hidden dependencies, like the order → city chain.
+
+</InIndustry>
+
+<Quiz
+  id="3.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which axiom says X → Y and Y → Z give X → Z?",
+      options: [
+        { text: "Transitivity", correct: true, explanation: "Chain the two dependencies." },
+        {
+          text: "Augmentation",
+          correct: false,
+          explanation: "Augmentation adds attributes to both sides of one FD.",
+        },
+        { text: "Reflexivity", correct: false, explanation: "Reflexivity gives trivial FDs." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: 'What does "complete" mean for Armstrong\'s axioms?',
+      options: [
+        {
+          text: "Every FD that holds can be derived using them",
+          correct: true,
+          explanation: "Nothing true is out of reach.",
+        },
+        { text: "They derive only true FDs", correct: false, explanation: 'That\'s "sound".' },
+        {
+          text: "There are exactly three",
+          correct: false,
+          explanation: 'The count isn\'t what "complete" means.',
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Does CustomerCity → CustomerID follow from the store's rules?",
+      options: [
+        {
+          text: "No",
+          correct: true,
+          explanation: "Nothing determines CustomerID from the city; try it in the proof player.",
+        },
+        {
+          text: "Yes, by transitivity",
+          correct: false,
+          explanation: "There's no chain from CustomerCity.",
+        },
+        {
+          text: "Yes, by reflexivity",
+          correct: false,
+          explanation: "CustomerID isn't part of CustomerCity.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

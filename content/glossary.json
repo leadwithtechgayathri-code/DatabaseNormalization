@@ -161,11 +161,25 @@
     "lesson": "/learn/2/1"
   },
   {
+    "id": "dependent",
+    "term": "Dependent",
+    "plain": "The right side of an FD — the thing you find out.",
+    "formal": "Y in the dependency X → Y.",
+    "lesson": "/learn/2/1"
+  },
+  {
     "id": "trivial-fd",
     "term": "Trivial FD",
     "plain": "An FD that says nothing new, like {A, B} → A.",
     "formal": "X → Y with Y ⊆ X.",
     "lesson": "/learn/2/3"
+  },
+  {
+    "id": "business-rule",
+    "term": "Business rule",
+    "plain": "A fact about how the business works, like \"each product has one price\".",
+    "formal": "A constraint from the application domain; functional dependencies are derived from these, not from sample data.",
+    "lesson": "/learn/2/2"
   },
   {
     "id": "full-fd",
@@ -208,5 +222,12 @@
     "plain": "The smallest tidy set of FDs that says the same thing.",
     "formal": "An FD set equivalent to F with single-attribute right sides, no extraneous left-side attributes and no redundant FDs.",
     "lesson": "/learn/3/5"
+  },
+  {
+    "id": "dependency-diagram",
+    "term": "Dependency diagram",
+    "plain": "A picture of a table's FDs: attributes as boxes, dependencies as arrows.",
+    "formal": "A graph whose nodes are attributes and whose edges represent X → Y, with a joining node for multi-attribute X.",
+    "lesson": "/learn/2/7"
   }
 ]

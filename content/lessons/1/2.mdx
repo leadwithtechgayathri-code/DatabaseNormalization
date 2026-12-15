@@ -1,0 +1,158 @@
+<Screen layer="intuition" title="One value per cell">
+
+Think of a cell as a single box on a form. It should hold **one** answer: one city, one price, one quantity.
+
+QuantixKart's original export broke this rule. It squeezed a whole list of products into one cell. That made it impossible to total, sort or search by product.
+
+</Screen>
+
+<Screen layer="visual" title="Find the lists" visual={<AtomicCheck />}>
+
+The highlighted cells each hold a **list**, not a single value. The checker on the right scans every cell for lists.
+
+Press the button to give each product its own row. Every cell now holds one value, and you can ask "how many notebooks did we sell?".
+
+</Screen>
+
+<Screen layer="formal" title="Atomic values">
+
+> A value is <TermLink id="atomic">atomic</TermLink> if the database treats it as **one indivisible value**.
+
+Two things break atomicity:
+
+- **Lists in a cell**: "P1 Pen ×2, P2 Notebook ×1".
+- **Repeating columns** for the same kind of fact: `Phone1`, `Phone2`, `Phone3`. They are a list spread across columns.
+
+"Atomic" depends on how you use the value. A full address can be one value if you never search by its parts. But if the store wants to filter by pincode, the pincode should be its own attribute.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="1.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      multi: true,
+      prompt: 'Which of these break "one value per cell"?',
+      options: [
+        {
+          text: 'A Phones cell holding "98430 11223, 94440 55667"',
+          correct: true,
+          explanation: "Two phone numbers in one cell is a list.",
+        },
+        {
+          text: "Columns Phone1 and Phone2",
+          correct: true,
+          explanation: "A repeating group: one kind of fact spread over numbered columns.",
+        },
+        {
+          text: "A UnitPrice cell holding 1200",
+          correct: false,
+          explanation: "One number — atomic.",
+        },
+        {
+          text: 'A CustomerCity cell holding "Coimbatore"',
+          correct: false,
+          explanation: "One city — atomic.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Each cell should hold a single, atomic value.",
+    "Lists in a cell and numbered columns like Phone1, Phone2 both break this.",
+    "Whether a value counts as atomic depends on how the business needs to use it.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Adding Phone3 when a customer gets a third phone.",
+      fix: "That's a repeating group. Module 5 shows the proper fix: a separate table with one row per phone.",
+    },
+    {
+      mistake: "Thinking any text with a comma is a list.",
+      fix: '"Chennai, Tamil Nadu" could be one value — unless the store needs the city and state separately.',
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Comma-separated values inside one column ("tags": "sale,new,gift") are very common in quick-and-dirty apps. They work until someone needs to filter or count by one tag — then they become a performance and correctness problem.
+
+</InIndustry>
+
+<Quiz
+  id="1.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: 'What does "atomic" mean for a cell\'s value?',
+      options: [
+        {
+          text: "It is a single value the database doesn't need to split",
+          correct: true,
+          explanation: "One indivisible value per cell.",
+        },
+        { text: "It is a number", correct: false, explanation: "Text can be atomic too." },
+        { text: "It never changes", correct: false, explanation: "Atomic values can be updated." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why are Phone1 and Phone2 a problem?",
+      options: [
+        {
+          text: "They spread one kind of fact over several columns",
+          correct: true,
+          explanation: "That's a repeating group. A third phone needs a new column.",
+        },
+        {
+          text: "Phone numbers can't be stored in databases",
+          correct: false,
+          explanation: "They can, one per cell.",
+        },
+        {
+          text: "Column names can't contain digits",
+          correct: false,
+          explanation: "They can; the problem is the design.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "After giving each product its own row, why did the sheet get more rows?",
+      options: [
+        {
+          text: "Each order with several products now takes one row per product",
+          correct: true,
+          explanation: "7 orders became 12 product rows.",
+        },
+        {
+          text: "Duplicates were added by mistake",
+          correct: false,
+          explanation: "No two rows are identical.",
+        },
+        {
+          text: "New orders arrived",
+          correct: false,
+          explanation: "The same orders, just laid out differently.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

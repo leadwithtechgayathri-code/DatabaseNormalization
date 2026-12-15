@@ -1,0 +1,131 @@
+<Screen layer="intuition" title="Shortcuts built from the axioms">
+
+Writing every proof with only the three axioms gets long. So we use a few **derived rules**: shortcuts that are themselves proved from the axioms.
+
+You'll use two of them constantly — combining right sides, and splitting them.
+
+</Screen>
+
+<Screen layer="visual" title="See union and decomposition at work" visual={<ProofPlayer dataset="orders1NF" target="OrderID -> OrderDate, CustomerName" />}>
+
+This proof of `OrderID → OrderDate, CustomerName` uses **decomposition** (keep part of a right side) and **union** (combine right sides).
+
+Then type `OrderID, ProductID -> Qty, UnitPrice` and see the same two rules combine facts about the order line and the product.
+
+</Screen>
+
+<Screen layer="formal" title="Derived rules">
+
+1. **Union** — if `X → Y` and `X → Z`, then `X → YZ`. Example: `ProductID → ProductName` and `ProductID → UnitPrice` give `ProductID → ProductName, UnitPrice`.
+2. **Decomposition** — if `X → YZ`, then `X → Y` (and `X → Z`). Example: `ProductID → ProductName, Category, UnitPrice` gives `ProductID → UnitPrice`.
+3. **Pseudo-transitivity** — if `X → Y` and `WY → Z`, then `WX → Z`. Example: suppose delivery charges depend on the product and the city: `ProductID, CustomerCity → DeliveryCharge`. Since `CustomerID → CustomerCity`, knowing the product and the customer is enough: `ProductID, CustomerID → DeliveryCharge`.
+
+Decomposition only splits the **right** side. The left side can't be split: `OrderID, ProductID → Qty` does **not** give `OrderID → Qty`.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="3.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "From OrderID → OrderDate, CustomerID, which rule gives OrderID → CustomerID?",
+      options: [
+        { text: "Decomposition", correct: true, explanation: "Keep part of the right side." },
+        { text: "Union", correct: false, explanation: "Union combines; here we split." },
+        { text: "Pseudo-transitivity", correct: false, explanation: "That needs two FDs." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Union: same left side → combine the right sides.",
+    "Decomposition: split the right side into parts.",
+    "Pseudo-transitivity: X → Y and WY → Z give WX → Z.",
+    "Never split the left side.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Using decomposition on the left side.",
+      fix: "AB → C does not give A → C. Only right sides can be split.",
+    },
+    {
+      mistake: "Thinking derived rules are new axioms.",
+      fix: "They're shortcuts proved from the three axioms.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Decomposition and union are what tools use to put FDs into a standard form (one attribute on the right) and back again for display — you'll see this in the minimal cover lesson.
+
+</InIndustry>
+
+<Quiz
+  id="3.2"
+  questions={[
+    {
+      id: "q1",
+      prompt:
+        "Which rule turns CustomerID → CustomerName and CustomerID → CustomerCity into one FD?",
+      options: [
+        {
+          text: "Union",
+          correct: true,
+          explanation: "Same left side, so combine: CustomerID → CustomerName, CustomerCity.",
+        },
+        { text: "Decomposition", correct: false, explanation: "That's the opposite." },
+        { text: "Reflexivity", correct: false, explanation: "Reflexivity gives trivial FDs." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Does OrderID, ProductID → Qty give OrderID → Qty?",
+      options: [
+        {
+          text: "No — you can't split the left side",
+          correct: true,
+          explanation: "Qty needs both the order and the product.",
+        },
+        {
+          text: "Yes, by decomposition",
+          correct: false,
+          explanation: "Decomposition only applies to right sides.",
+        },
+        { text: "Yes, by reflexivity", correct: false, explanation: "Qty isn't part of OrderID." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "X → Y and WY → Z give WX → Z. Which rule is this?",
+      options: [
+        {
+          text: "Pseudo-transitivity",
+          correct: true,
+          explanation: "Replace Y in the second FD with what determines it.",
+        },
+        { text: "Transitivity", correct: false, explanation: "Plain transitivity has no extra W." },
+        {
+          text: "Augmentation",
+          correct: false,
+          explanation: "Augmentation adds the same attributes to both sides.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

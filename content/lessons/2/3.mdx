@@ -1,0 +1,160 @@
+<Screen layer="intuition" title="Dependencies that say nothing">
+
+"If you tell me the order ID and the product ID, I can tell you the product ID."
+
+True — but useless. You already knew it. Some dependencies hold automatically because the answer is already part of the question.
+
+</Screen>
+
+<Screen layer="visual" title="Try some" visual={<FDClassifierTool dataset="orders1NF" initial="OrderID, ProductID -> ProductID" />}>
+
+Type each of these and read the classification:
+
+- `OrderID, ProductID -> ProductID`
+- `CustomerID, CustomerName -> CustomerName`
+- `CustomerID, CustomerName -> CustomerCity`
+
+The first two are **trivial**. The third isn't: the city is new information.
+
+</Screen>
+
+<Screen layer="formal" title="Trivial and non-trivial FDs">
+
+> An FD `X → Y` is <TermLink id="trivial-fd">trivial</TermLink> when `Y ⊆ X` — everything on the right is already on the left.
+
+Trivial FDs hold in **every** table, whatever the data, so they tell us nothing about the business.
+
+> `X → Y` is **non-trivial** when Y has at least one attribute not in X.
+
+Normal forms only care about non-trivial FDs. When a rule says "every FD must…", read it as "every **non-trivial** FD must…".
+
+A mixed FD like `A, B → B, C` can be trimmed to its non-trivial part, `A, B → C`.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="2.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      multi: true,
+      prompt: "Which FDs are trivial?",
+      options: [
+        {
+          text: "OrderID → OrderID",
+          correct: true,
+          explanation: "The right side is the left side.",
+        },
+        {
+          text: "OrderID, OrderDate → OrderDate",
+          correct: true,
+          explanation: "OrderDate is already on the left.",
+        },
+        {
+          text: "OrderID → OrderDate",
+          correct: false,
+          explanation: "OrderDate is new information.",
+        },
+        { text: "OrderID, ProductID → Qty", correct: false, explanation: "Qty isn't on the left." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Trivial FD: the right side is already part of the left side (Y ⊆ X).",
+    "Trivial FDs always hold and never cause anomalies.",
+    "Normal-form rules are about non-trivial FDs.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Counting trivial FDs as violations of a normal form.",
+      fix: "Normal forms ignore trivial FDs.",
+    },
+    {
+      mistake: "Calling A, B → B, C trivial.",
+      fix: "C is new, so it isn't trivial. Its non-trivial part is A, B → C.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+You won't write trivial FDs in design documents. But algorithms (and the tools in this course) produce them along the way, so it helps to recognise and drop them.
+
+</InIndustry>
+
+<Quiz
+  id="2.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "When is X → Y trivial?",
+      options: [
+        { text: "When Y is a subset of X", correct: true, explanation: "Nothing new is learned." },
+        {
+          text: "When X is a key",
+          correct: false,
+          explanation: "Key dependencies are usually non-trivial.",
+        },
+        {
+          text: "When Y has one attribute",
+          correct: false,
+          explanation: "Size doesn't decide triviality.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why do trivial FDs hold in every table?",
+      options: [
+        {
+          text: "Two rows that agree on X automatically agree on any part of X",
+          correct: true,
+          explanation: "That's the definition of FD applied to Y ⊆ X.",
+        },
+        {
+          text: "Databases enforce them",
+          correct: false,
+          explanation: "They're true by logic, not enforcement.",
+        },
+        { text: "They don't always hold", correct: false, explanation: "They always do." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt:
+        "What is the non-trivial part of CustomerID, CustomerName → CustomerName, CustomerCity?",
+      options: [
+        {
+          text: "CustomerID, CustomerName → CustomerCity",
+          correct: true,
+          explanation: "Drop CustomerName from the right because it's already on the left.",
+        },
+        {
+          text: "CustomerID → CustomerName",
+          correct: false,
+          explanation: "You can't drop attributes from the left side this way.",
+        },
+        {
+          text: "There isn't one",
+          correct: false,
+          explanation: "CustomerCity is new information.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

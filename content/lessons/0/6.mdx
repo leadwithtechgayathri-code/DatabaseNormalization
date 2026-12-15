@@ -1,0 +1,188 @@
+<Screen layer="intuition" title="One fact, one place">
+
+All three anomalies — insertion, update and deletion — had the same cause. The sheet mixes **several kinds of facts** in each row:
+
+- facts about the **order** (when, who),
+- facts about the **customer** (name, city),
+- facts about the **product** (name, category, price),
+- and one fact about the **order line** (how many).
+
+The fix is to give each kind of fact its own table, so **each fact is stored exactly once**. Tables can then point to each other by ID.
+
+</Screen>
+
+<Screen layer="visual" title="Where we're heading" visual={<OrdersFinalPreview />}>
+
+On the right is the design you'll build during this course, worked out from the same 12 rows.
+
+- `Customers` stores each customer once, so Rahul survives when his order is cancelled.
+- `Products` stores each product once, so the Phone Stand can be added with no orders and the notebook price changes in one place.
+- `Orders` and `OrderItems` point to them using `CustomerID` and `ProductID`.
+
+The counter shows what changes: the repeated cells drop to zero.
+
+</Screen>
+
+<Screen layer="formal" title="What normalization is" visual={<NFLadder />}>
+
+> <TermLink id="normalization">Normalization</TermLink> is reorganising tables, step by step, so
+> that each fact is stored once and the anomalies disappear.
+
+The steps are called **normal forms**. Each one is a rule a table either meets or breaks:
+
+1. **1NF** — one value per cell.
+2. **2NF** — no fact depends on only part of a row's identifier.
+3. **3NF** — no fact depends on another non-identifying fact.
+4. **BCNF** — every fact is decided by something that identifies a row.
+5. **4NF / 5NF** — advanced cases with independent lists of facts.
+
+You don't need to understand these yet. Modules 1–4 give you the tools (keys and dependencies). Modules 5–10 climb the ladder one rung at a time.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="0.6-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "In the final design, where does the store record the Phone Stand before anyone buys it?",
+      options: [
+        {
+          text: "Products",
+          correct: true,
+          explanation: "Products holds one row per product, with no order needed.",
+        },
+        {
+          text: "OrderItems",
+          correct: false,
+          explanation: "OrderItems is only for products inside an order.",
+        },
+        {
+          text: "It still can't be recorded",
+          correct: false,
+          explanation: "Separating products from orders fixes exactly this.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "All three anomalies come from storing several kinds of facts in one table.",
+    "Normalization's goal: each fact stored exactly once, with tables linked by IDs.",
+    "Normal forms (1NF → 2NF → 3NF → BCNF → 4NF → 5NF) are the steps toward that goal.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Thinking normalization means "more tables is better".',
+      fix: "Split only where different kinds of facts are mixed. Splitting more than that adds joins and gains nothing.",
+    },
+    {
+      mistake: "Thinking normalization deletes data.",
+      fix: "Nothing is lost: the same facts are rearranged so each appears once.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Most transactional databases — orders, payments, bookings — are designed to at least 3NF. Teams sometimes _denormalize_ on purpose for fast reports; Module 11 covers when that's worth it.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="The library's loans sheet"
+  solution={<DatasetAnomalies dataset="library" />}
+>
+
+A college library keeps one sheet: each row is a loan, with the member and the book copied in.
+
+<DatasetTable dataset="library" />
+
+Find one example of each anomaly: what can't be **inserted**, what must be **updated** in many places, and what is lost on **delete**? Then open the answer and use the simulator to check.
+
+</TryItElsewhere>
+
+<Quiz
+  id="0.6"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What is the goal of normalization?",
+      options: [
+        {
+          text: "Store each fact exactly once",
+          correct: true,
+          explanation: "That removes redundancy, and with it the anomalies.",
+        },
+        {
+          text: "Make every table as small as possible",
+          correct: false,
+          explanation: "Size isn't the goal; correctness is.",
+        },
+        {
+          text: "Put all data in one table",
+          correct: false,
+          explanation: "That's the sheet we started with — the source of the problems.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      multi: true,
+      prompt: "Which problems does splitting products into their own table fix?",
+      options: [
+        {
+          text: "Adding a product nobody has ordered yet",
+          correct: true,
+          explanation: "Products no longer needs an order.",
+        },
+        {
+          text: "Changing a product's price in one place",
+          correct: true,
+          explanation: "The price is stored once.",
+        },
+        {
+          text: "Losing a customer when their only order is deleted",
+          correct: false,
+          explanation: "That needs the customers split out too.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What are normal forms?",
+      options: [
+        {
+          text: "Rules a table meets or breaks, each stricter than the last",
+          correct: true,
+          explanation: "1NF, 2NF, 3NF, BCNF… each adds a condition.",
+        },
+        {
+          text: "File formats for spreadsheets",
+          correct: false,
+          explanation: "They're design rules, not file formats.",
+        },
+        {
+          text: "Typical row counts",
+          correct: false,
+          explanation: "They have nothing to do with row counts.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,160 @@
+<Screen layer="intuition" title="One tool, three questions">
+
+Closure answers three questions you'll ask again and again:
+
+1. **Is this set a key?** Does it determine everything?
+2. **Does this FD follow from the rules?** Even if nobody wrote it down?
+3. **Do two lists of rules say the same thing?** Even if they're written differently?
+
+Each one is a closure calculation.
+
+</Screen>
+
+<Screen layer="visual" title="The closure toolkit" visual={<ClosureToolkit dataset="orders1NF" />}>
+
+Try each tab:
+
+- **Superkey:** test `OrderID, ProductID`, then `OrderID`, then `ProductID, OrderID, Qty`.
+- **Implies:** test `OrderID -> CustomerCity`, then `CustomerID -> OrderID`.
+- **Equivalent:** G starts as a copy of the rules. Add `OrderID -> CustomerName` (still equivalent — it's derivable). Then delete the product rule (no longer equivalent).
+
+</Screen>
+
+<Screen layer="formal" title="Three closure tests">
+
+| Question                | Test                                                                 |
+| ----------------------- | -------------------------------------------------------------------- |
+| Is X a superkey of R?   | `X⁺` contains every attribute of R                                   |
+| Does F imply `X → Y`?   | `Y ⊆ X⁺` (computed with F)                                           |
+| Are F and G equivalent? | Every FD of G is implied by F, **and** every FD of F is implied by G |
+
+Equivalence needs **both** directions. G might imply all of F and still say _more_ than F.
+
+These tests are how lessons 3.5 and 4.x decide what can be removed and what is a key.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<ClosureToolkit dataset="orders1NF" />}>
+
+<Quiz
+  id="3.4-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "G = the store's rules plus OrderID → CustomerCity. Are F and G equivalent?",
+      options: [
+        {
+          text: "Yes — the extra FD already follows from F",
+          correct: true,
+          explanation: "F implies OrderID → CustomerCity, so G says nothing new.",
+        },
+        {
+          text: "No — G has more FDs",
+          correct: false,
+          explanation: "Equivalence is about what they imply, not how many FDs are written.",
+        },
+        {
+          text: "No — OrderID → CustomerCity doesn't hold",
+          correct: false,
+          explanation: "It holds through CustomerID.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Superkey test: X⁺ = all attributes.",
+    "Implication test: Y ⊆ X⁺.",
+    "Equivalence test: each set implies every FD of the other.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Checking equivalence in one direction only.",
+      fix: "F ⊨ G and G ⊨ F — both are needed.",
+    },
+    {
+      mistake: "Comparing FD lists line by line.",
+      fix: "Different-looking lists can be equivalent. Use closure.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+When a team refactors a schema, checking that the new constraints are equivalent to the old ones is exactly this test, even when it's done by reasoning rather than a tool.
+
+</InIndustry>
+
+<Quiz
+  id="3.4"
+  questions={[
+    {
+      id: "q1",
+      prompt: "How do you test whether X is a superkey?",
+      options: [
+        {
+          text: "Check that X⁺ contains every attribute",
+          correct: true,
+          explanation: "Then X determines the whole row.",
+        },
+        {
+          text: "Check that X has one attribute",
+          correct: false,
+          explanation: "Keys can have several attributes.",
+        },
+        {
+          text: "Check the sample rows for duplicates",
+          correct: false,
+          explanation: "Data can't prove a key; rules can.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt:
+        "{CustomerID}⁺ = {CustomerID, CustomerName, CustomerCity}. Does F imply CustomerID → OrderID?",
+      options: [
+        {
+          text: "No — OrderID isn't in the closure",
+          correct: true,
+          explanation: "A customer can have many orders.",
+        },
+        { text: "Yes", correct: false, explanation: "It would have to be in the closure." },
+        {
+          text: "Only for C1",
+          correct: false,
+          explanation: "FDs hold for every value or not at all.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "F implies every FD in G. Are F and G equivalent?",
+      options: [
+        {
+          text: "Not necessarily — also check that G implies every FD in F",
+          correct: true,
+          explanation: "G might be weaker than F.",
+        },
+        { text: "Yes, always", correct: false, explanation: "One direction isn't enough." },
+        {
+          text: "No, never",
+          correct: false,
+          explanation: "They might be, if the other direction also holds.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import { site } from "@/config/site";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -24,10 +25,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: preferencesScript }} />
-      </head>
       <body className="flex min-h-full flex-col font-sans">
+        <Script id="normlab-preferences" strategy="beforeInteractive">
+          {preferencesScript}
+        </Script>
         <a href="#main" className="skip-link">
           Skip to content
         </a>

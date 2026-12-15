@@ -1,0 +1,154 @@
+<Screen layer="intuition" title="Some attributes give themselves away">
+
+Look at the store's rules. `OrderID` and `ProductID` never appear on the **right** of any arrow. Nothing determines them. So the only way to "know" them is to be given them — they **must** be in every key.
+
+`Qty` only appears on the **right**. Something else always determines it, so it's never needed in a key.
+
+Sorting attributes this way cuts the search down dramatically.
+
+</Screen>
+
+<Screen layer="visual" title="Buckets, then tests" visual={<DatasetKeyFinder dataset="orders1NF" />}>
+
+Step through the key finder on the orders sheet.
+
+1. It sorts the attributes into three buckets.
+2. If the "must" bucket is already a superkey, that's the only key — done.
+3. Otherwise it adds "maybe" attributes, smallest combinations first, testing each with closure.
+
+For the orders sheet, step 2 finishes the job.
+
+</Screen>
+
+<Screen layer="formal" title="The must / never / maybe shortcut">
+
+For a relation R with FDs F (ignoring trivial parts):
+
+| Bucket                   | Rule                    | Why                                                           |
+| ------------------------ | ----------------------- | ------------------------------------------------------------- |
+| **Must** be in every key | never on any right side | nothing can determine it, so every key must include it        |
+| **Never** in a key       | on right sides only     | something else determines it, so a minimal key never needs it |
+| **Maybe**                | on both sides           | test it                                                       |
+
+Then:
+
+1. Let C = the "must" attributes. If `C⁺ = R`, C is the **only** candidate key.
+2. Otherwise test `C ∪ S` for subsets S of "maybe", smallest first. Each superkey found is a candidate key. Skip any set that contains a key already found.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<DatasetKeyFinder dataset="abstractR" />}>
+
+<Quiz
+  id="4.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "R(A, B, C, D, E) with A → B, B → C, C, D → E. Which attributes must be in every key?",
+      options: [
+        {
+          text: "A and D",
+          correct: true,
+          explanation:
+            "They never appear on a right side. And {A, D}⁺ is everything, so {A, D} is the only key.",
+        },
+        { text: "Only A", correct: false, explanation: "D is never determined either." },
+        {
+          text: "E",
+          correct: false,
+          explanation: "E only appears on the right, so it's never in a key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Never on a right side → in every key.",
+    "Only on right sides → in no key.",
+    "If the must-bucket is a superkey, it's the only candidate key.",
+    "Otherwise test must + maybe combinations, smallest first.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Forgetting attributes that appear in no FD at all.",
+      fix: "They're never on a right side, so they must be in every key.",
+    },
+    {
+      mistake: 'Putting an attribute in "never" because of a trivial FD.',
+      fix: "Ignore trivial parts (like A, B → A) when sorting.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+This pruning is what makes key finding fast enough to run live in tools like this course's playground, even though the worst case is exponential.
+
+</InIndustry>
+
+<Quiz
+  id="4.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "An attribute appears in no FD at all. Which bucket is it in?",
+      options: [
+        { text: "Must be in every key", correct: true, explanation: "Nothing determines it." },
+        {
+          text: "Never in a key",
+          correct: false,
+          explanation: "That's for attributes that appear only on right sides.",
+        },
+        { text: "Maybe", correct: false, explanation: '"Maybe" means it appears on both sides.' },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why is Qty never in a candidate key of the orders sheet?",
+      options: [
+        {
+          text: "It only appears on a right side, so something else always determines it",
+          correct: true,
+          explanation: "Any key containing Qty would still be a key without it.",
+        },
+        { text: "It's a number", correct: false, explanation: "Type doesn't matter." },
+        {
+          text: "It's not unique",
+          correct: false,
+          explanation: "The bucket rule is about FDs, not uniqueness in data.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "The must-bucket's closure is every attribute. What follows?",
+      options: [
+        {
+          text: "It is the only candidate key",
+          correct: true,
+          explanation:
+            "Every key contains it, and it's already a key, so no other set can be minimal.",
+        },
+        { text: "There are no candidate keys", correct: false, explanation: "It is one." },
+        {
+          text: "You still need to test all combinations",
+          correct: false,
+          explanation: "Nothing else can be a candidate key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,145 @@
+<Screen layer="intuition" title="Tell me the product, I'll tell you the price">
+
+Ask the QuantixKart owner: _"What does product P2 cost?"_ — they'll answer **₹60** straight away. They don't need to know which order you mean.
+
+Once you know the product, the price is decided. There is exactly one answer.
+
+Now ask: _"What's the quantity for product P2?"_ — they'll say _"Which order?"_. Knowing the product isn't enough.
+
+That difference — "knowing this tells me exactly one of that" — is the most important idea in normalization.
+
+</Screen>
+
+<Screen layer="visual" title="The store's dependencies" visual={<DatasetFDGraph dataset="orders1NF" />}>
+
+Each arrow means _"knowing the left tells you exactly one right"_.
+
+- `OrderID → OrderDate, CustomerID`: an order has one date and one customer.
+- `CustomerID → CustomerName, CustomerCity`: a customer has one name and one city.
+- `ProductID → ProductName, Category, UnitPrice`: a product has one name, category and price.
+- `OrderID, ProductID → Qty`: one quantity per product in an order.
+
+The colours are classifications you'll learn in lessons 2.4–2.6. Ignore them for now.
+
+</Screen>
+
+<Screen layer="formal" title="Functional dependency">
+
+> A <TermLink id="functional-dependency">functional dependency</TermLink> `X → Y` holds when **any two tuples that agree on X also agree on Y**.
+
+Read `X → Y` as "X determines Y" or "Y depends on X".
+
+- `X` is the <TermLink id="determinant">determinant</TermLink>, the thing you know.
+- `Y` is the <TermLink id="dependent">dependent</TermLink>, the thing you find out.
+
+Both sides can be sets of attributes. `OrderID, ProductID → Qty` has a two-attribute determinant. We write sets like `{OrderID, ProductID}`.
+
+An FD does **not** go both ways. `ProductID → UnitPrice` holds, but `UnitPrice → ProductID` doesn't: other products could cost ₹60 too.
+
+</Screen>
+
+<Screen layer="practice" title="Test some dependencies" visual={<FDClassifierTool dataset="orders1NF" initial="ProductID -> UnitPrice" />}>
+
+Type dependencies into the tool and see whether they hold under QuantixKart's rules. Try:
+
+- `ProductID -> UnitPrice`
+- `UnitPrice -> ProductID`
+- `ProductID -> Qty`
+- `OrderID -> CustomerCity`
+
+The last one is interesting: it isn't one of the four rules, but it still holds. Lesson 3.1 explains why.
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "X → Y means: whenever two rows agree on X, they agree on Y.",
+    "X is the determinant (what you know); Y is the dependent (what you learn).",
+    "FDs are one-way: ProductID → UnitPrice doesn't mean UnitPrice → ProductID.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Reading X → Y as "X causes Y".',
+      fix: 'It means "X decides Y" — one Y for each X — not cause and effect.',
+    },
+    { mistake: "Assuming FDs work in reverse.", fix: "Check each direction separately." },
+  ]}
+/>
+
+<InIndustry>
+
+When designers interview a business ("can a product have two prices at once?", "can an order belong to two customers?"), they're collecting functional dependencies — even if nobody uses the term.
+
+</InIndustry>
+
+<Quiz
+  id="2.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does CustomerID → CustomerCity mean?",
+      options: [
+        {
+          text: "Each customer ID goes with exactly one city",
+          correct: true,
+          explanation: "Two rows with the same CustomerID must have the same city.",
+        },
+        {
+          text: "Each city has exactly one customer",
+          correct: false,
+          explanation: "That would be CustomerCity → CustomerID, the other direction.",
+        },
+        {
+          text: "The city is part of the customer ID",
+          correct: false,
+          explanation: "It's about determining values, not containing them.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "In OrderID, ProductID → Qty, which is the determinant?",
+      options: [
+        {
+          text: "{OrderID, ProductID}",
+          correct: true,
+          explanation: "The whole left side is the determinant.",
+        },
+        { text: "Qty", correct: false, explanation: "Qty is the dependent." },
+        {
+          text: "Only OrderID",
+          correct: false,
+          explanation: "Both attributes on the left together are the determinant.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Does UnitPrice → ProductID hold at QuantixKart?",
+      options: [
+        {
+          text: "No — different products could have the same price",
+          correct: true,
+          explanation: "A price doesn't decide which product it is.",
+        },
+        {
+          text: "Yes — because ProductID → UnitPrice holds",
+          correct: false,
+          explanation: "FDs don't reverse.",
+        },
+        {
+          text: "Yes — every price in the sample is different",
+          correct: false,
+          explanation: "Sample data can't prove an FD (next lesson).",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

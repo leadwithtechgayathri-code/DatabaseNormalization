@@ -1,0 +1,164 @@
+<Screen layer="intuition" title="Where do dependencies come from?">
+
+Here is a tempting shortcut: look at the data, and if every row with the same X has the same Y, declare `X → Y`.
+
+But the data only shows what _has_ happened, not what _can_ happen. QuantixKart has one customer in each city except Coimbatore today. Does that mean a city decides the customer? Of course not — tomorrow a second customer in Chennai could sign up.
+
+Dependencies come from **business rules**: how the store actually works.
+
+</Screen>
+
+<Screen layer="visual" title="Be the detective" visual={<DatasetDetective dataset="orders1NF" suggestions="ProductID -> UnitPrice; CustomerID -> OrderID; CustomerCity -> CustomerID; OrderDate -> OrderID" />}>
+
+Pick a left side and a right side and test your guess against the sheet. Or use the quick buttons.
+
+- A **wrong** guess shows two rows that disprove it.
+- A guess the data doesn't contradict is only **"not disproved"**.
+
+Try `CustomerCity -> CustomerID` and `OrderDate -> OrderID`. The data doesn't contradict either one. Would you trust them as rules?
+
+</Screen>
+
+<Screen layer="formal" title="Data can disprove, never prove">
+
+> A <TermLink id="business-rule">business rule</TermLink> is a fact about how the business works, like "each product has exactly one price at a time".
+
+- **To disprove** `X → Y`, one pair of rows is enough: same X, different Y.
+- **To prove** `X → Y`, you'd need every row that could _ever_ exist — so data alone can't prove it.
+
+So the method is:
+
+1. Collect business rules by asking the people who run the business.
+2. Write each rule as an FD.
+3. Use sample data to catch mistakes — a counter-example means the rule (or the data) is wrong.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="2.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "In today's data, every order date has a single order. Should the store declare OrderDate → OrderID?",
+      options: [
+        {
+          text: "No — two orders can easily be placed on the same day",
+          correct: true,
+          explanation: "The pattern is a coincidence of a small sample, not a rule.",
+        },
+        {
+          text: "Yes — the data proves it",
+          correct: false,
+          explanation: "Data can never prove an FD.",
+        },
+        {
+          text: "Yes — dates are unique",
+          correct: false,
+          explanation: "Nothing in how the store works makes dates unique.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Real FDs come from business rules, not from patterns in sample rows.",
+    "One counter-example (same X, different Y) disproves an FD.",
+    "No amount of agreeing data proves an FD — use data to test rules, not to invent them.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Using a tool to "discover" FDs from a sample and trusting all of them.',
+      fix: "Treat discovered FDs as questions for the business, not answers.",
+    },
+    {
+      mistake: "Ignoring a counter-example as a typo.",
+      fix: "Find out whether the data is wrong or the rule is.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Data-profiling tools do suggest FDs from data, and they're useful for exploring unfamiliar databases. But production schemas are built from requirements and confirmed with domain experts.
+
+</InIndustry>
+
+<Quiz
+  id="2.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Two rows have the same CustomerID but different OrderID. What does this tell you?",
+      options: [
+        {
+          text: "CustomerID → OrderID does not hold",
+          correct: true,
+          explanation: "Same left side, different right side: a counter-example.",
+        },
+        {
+          text: "OrderID → CustomerID does not hold",
+          correct: false,
+          explanation: "That's the other direction; these rows don't contradict it.",
+        },
+        {
+          text: "Nothing",
+          correct: false,
+          explanation: "One counter-example is enough to disprove an FD.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Where should a designer get the FDs for a new database?",
+      options: [
+        {
+          text: "From the business's rules, checked against sample data",
+          correct: true,
+          explanation: "Rules first; data to test them.",
+        },
+        {
+          text: "Only from sample data",
+          correct: false,
+          explanation: "Samples show coincidences as well as rules.",
+        },
+        {
+          text: "From the column names",
+          correct: false,
+          explanation: "Names hint, but rules decide.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: '"Each customer has one registered city" is…',
+      options: [
+        {
+          text: "A business rule, written as CustomerID → CustomerCity",
+          correct: true,
+          explanation: "It's how the store works, turned into an FD.",
+        },
+        {
+          text: "A coincidence in the data",
+          correct: false,
+          explanation: "It's a rule the store sets.",
+        },
+        { text: "A key", correct: false, explanation: "It's a dependency; keys come next." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

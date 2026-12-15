@@ -1,0 +1,157 @@
+<Screen layer="intuition" title="A fact about a fact">
+
+An order has one customer. A customer has one city. So an order "knows" its customer's city — but only _through_ the customer.
+
+The city isn't a fact about the order. It's a fact about the customer, who happens to be linked to the order. Storing it with the order means copying it into every order that customer places.
+
+</Screen>
+
+<Screen layer="visual" title="Follow the chain" visual={<DatasetFDGraph dataset="orders1NF" emphasise="transitive" />}>
+
+Follow the arrows from `OrderID`:
+
+`OrderID → CustomerID → CustomerName, CustomerCity`
+
+The thick purple arrow starts from `CustomerID`, which **isn't a key** of the sheet. Facts hanging off a non-key attribute get repeated in every row that non-key value appears in.
+
+</Screen>
+
+<Screen layer="formal" title="Transitive dependency">
+
+> A <TermLink id="transitive-dependency">transitive dependency</TermLink> is `X → A` where **X is not a superkey**, **A is non-prime**, and X is not part of a candidate key either. A depends on the key only indirectly: `key → X → A`.
+
+In the orders sheet:
+
+- `CustomerID → CustomerName, CustomerCity` is transitive: `CustomerID` is not a key.
+- This is what made Rahul vanish when his only order was deleted (lesson 0.5).
+
+**3NF** (Module 7) is the rule "no transitive dependencies" (on top of 2NF).
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<FDClassifierTool dataset="orders1NF" initial="CustomerID -> CustomerCity" />}>
+
+<Quiz
+  id="2.6-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Product categories at QuantixKart have a manager (Stationery → Kavya). If the sheet had a CategoryManager column, what kind of dependency would Category → CategoryManager be?",
+      options: [
+        {
+          text: "Transitive: ProductID → Category → CategoryManager",
+          correct: true,
+          explanation: "Category isn't a key, and CategoryManager is non-prime.",
+        },
+        {
+          text: "Partial",
+          correct: false,
+          explanation: "Category isn't part of the key {OrderID, ProductID}.",
+        },
+        { text: "Trivial", correct: false, explanation: "CategoryManager isn't on the left." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Transitive dependency: key → X → A, where X is not a key and A is non-prime.",
+    "It stores a fact about X (a customer) in rows about something else (orders).",
+    "It causes update and deletion anomalies — like losing Rahul.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking any chain of two arrows is transitive.",
+      fix: "If the middle attribute is a key, there's no problem.",
+    },
+    {
+      mistake: "Mixing up partial and transitive.",
+      fix: "Partial: the determinant is part of a key. Transitive: the determinant is not part of any key.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Lookup values like city → state, pincode → district or category → manager are the most common transitive dependencies in real schemas. They usually become small reference tables.
+
+</InIndustry>
+
+<Quiz
+  id="2.6"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why is CustomerID → CustomerCity transitive in the orders sheet?",
+      options: [
+        {
+          text: "CustomerID isn't a key of the sheet, and CustomerCity is non-prime",
+          correct: true,
+          explanation: "So the city depends on the key only through CustomerID.",
+        },
+        {
+          text: "CustomerID is part of the key",
+          correct: false,
+          explanation: "The key is {OrderID, ProductID}.",
+        },
+        {
+          text: "Because cities repeat",
+          correct: false,
+          explanation: "Repetition is a symptom, not the definition.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which anomaly does the transitive dependency cause?",
+      options: [
+        {
+          text: "Deleting Rahul's only order deletes Rahul",
+          correct: true,
+          explanation: "His details only lived in that order's row.",
+        },
+        {
+          text: "The notebook price is copied",
+          correct: false,
+          explanation: "That's the partial dependency on ProductID.",
+        },
+        { text: "None", correct: false, explanation: "It causes update and deletion anomalies." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt:
+        "In Customers(CustomerID, CustomerName, CustomerCity) with key CustomerID, is CustomerID → CustomerCity transitive?",
+      options: [
+        {
+          text: "No — there CustomerID is the key",
+          correct: true,
+          explanation:
+            "The same FD can be fine in one table and transitive in another. It depends on the table's keys.",
+        },
+        {
+          text: "Yes — it always is",
+          correct: false,
+          explanation: "Classification depends on the table's keys.",
+        },
+        {
+          text: "It's partial",
+          correct: false,
+          explanation: "The key has a single attribute, so nothing can be partial.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

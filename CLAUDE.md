@@ -608,3 +608,9 @@ Work in this order. Do not start a phase until the previous one passes its check
 - 2026-12-15: `engine/detect.ts` (`checkFDOnRows`) added for the Dependency Detective — returns counter-example rows.
 - 2026-12-15: `/dev/components` is a developer gallery (noindex) for checking components; remove or hide before the public launch.
 - 2026-12-15: Lessons use `<LessonShell>` with one `<Screen title visual>` per idea; the lesson is marked complete on reaching its last screen.
+- 2026-12-15: Module 0 shows the original one-row-per-order export first, then explains that staff expanded it to one row per product; the anomaly demos use that expanded sheet (its product columns make the anomalies visible). Module 5 names the expansion as 1NF.
+- 2026-12-15: Lesson URLs are `/learn/<module>/<lesson>`; lesson metadata (titles, minutes, "You'll need" links) lives in `content/course.ts`. Lesson pages export `instant = false` (they are all prerendered from `generateStaticParams`).
+- 2026-12-15: Lesson visuals are small preset components (`components/lesson/presets/`) that take a dataset name, so MDX never carries data or answers. `content/lessonClaims.test.ts` pins every fact the lesson text states (keys, closures, classifications) to engine output.
+- 2026-12-15: The theme/motion script runs through `next/script` with `strategy="beforeInteractive"` to avoid a flash of the wrong theme.
+- 2026-12-15: Progress-dependent UI (Continue card, module %) waits for `useHydrated()` so server HTML matches the first client render.
+- 2026-12-15: The landing hero loop is pausable (WCAG 2.2.2); with reduce motion it does not loop and offers a "Show after" button instead.

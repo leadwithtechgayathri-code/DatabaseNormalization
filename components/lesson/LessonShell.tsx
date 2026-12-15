@@ -13,20 +13,39 @@ import {
 } from "react";
 import { useProgress } from "@/store/progress";
 import { Button } from "@/components/ui/Button";
+import { YouWillNeed } from "./parts";
+import { StoreMap } from "./StoreMap";
+
+export type Layer = "intuition" | "visual" | "formal" | "practice" | "wrap-up";
+
+const layerLabel: Record<Layer, string> = {
+  intuition: "Intuition",
+  visual: "See it",
+  formal: "Formal",
+  practice: "Practice",
+  "wrap-up": "Wrap-up",
+};
 
 export interface ScreenProps {
   title: string;
+  /** Which of the four teaching layers this screen is (CLAUDE.md §1.2). */
+  layer?: Layer;
   /** The interactive/visual half (≈55%). Omit for text-only screens. */
   visual?: ReactNode;
   children: ReactNode;
 }
 
 /** One idea per screen. Text on the left (≈45%), visual on the right; stacks on mobile, text first. */
-export function Screen({ title, visual, children }: ScreenProps) {
+export function Screen({ title, layer, visual, children }: ScreenProps) {
   return (
     <div className={visual ? "grid gap-6 lg:grid-cols-[45fr_55fr] lg:gap-10" : ""}>
-      <div className="max-w-[70ch] space-y-4">
-        <h2 className="text-2xl font-bold">{title}</h2>
+      <div className="lesson-prose max-w-[70ch] space-y-4">
+        {layer && (
+          <p className="text-xs font-semibold tracking-wider text-accent-text uppercase">
+            {layerLabel[layer]}
+          </p>
+        )}
+        <h2 className="!mt-1 text-2xl font-bold">{title}</h2>
         {children}
       </div>
       {visual && <div className="min-w-0 space-y-4">{visual}</div>}
@@ -41,6 +60,10 @@ export interface LessonShellProps {
   title: string;
   prev?: { href: string; label: string };
   next?: { href: string; label: string };
+  /** Shown on the first screen as the "You'll need" box. */
+  needs?: { href: string; label: string }[];
+  /** Module number, for the store map. */
+  module?: number;
   children: ReactNode;
 }
 
@@ -48,7 +71,16 @@ export interface LessonShellProps {
  * Guided lesson flow (CLAUDE.md §1.3): Next/Back between screens, a progress bar,
  * and the lesson marked complete when the learner reaches the last screen.
  */
-export function LessonShell({ id, moduleTitle, title, prev, next, children }: LessonShellProps) {
+export function LessonShell({
+  id,
+  moduleTitle,
+  title,
+  prev,
+  next,
+  needs = [],
+  module = 0,
+  children,
+}: LessonShellProps) {
   const screens = Children.toArray(children).filter(isValidElement) as ReactElement<ScreenProps>[];
   const [i, setI] = useState(0);
   const completeLesson = useProgress((s) => s.completeLesson);
@@ -99,6 +131,12 @@ export function LessonShell({ id, moduleTitle, title, prev, next, children }: Le
         </div>
       </div>
 
+      {i === 0 && (
+        <div className="mt-6 max-w-[70ch]">
+          <YouWillNeed items={needs} />
+        </div>
+      )}
+
       <div className="mt-8">{screens[i]}</div>
 
       <nav
@@ -136,6 +174,9 @@ export function LessonShell({ id, moduleTitle, title, prev, next, children }: Le
           </Link>
         )}
       </nav>
+      <div className="mt-8">
+        <StoreMap module={module} defaultOpen={false} />
+      </div>
     </article>
   );
 }

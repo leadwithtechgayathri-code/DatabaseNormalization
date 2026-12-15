@@ -5,11 +5,22 @@ import { stageForModule, storeStages } from "@/datasets/store/storeMap";
 import { ToneBadge } from "@/components/ui/ToneBadge";
 
 /** "QuantixKart database so far" — the store's schema at the learner's point in the course. */
-export function StoreMap({ module, stageId }: { module?: number; stageId?: string }) {
+export function StoreMap({
+  module,
+  stageId,
+  defaultOpen = true,
+}: {
+  module?: number;
+  stageId?: string;
+  defaultOpen?: boolean;
+}) {
   const stage =
     (stageId && storeStages.find((s) => s.id === stageId)) || stageForModule(module ?? 0);
   return (
-    <details className="group rounded-xl border border-border bg-surface shadow-sm" open>
+    <details
+      className="group rounded-xl border border-border bg-surface shadow-sm"
+      open={defaultOpen}
+    >
       <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 font-semibold">
         <Database className="h-5 w-5 text-accent" aria-hidden />
         QuantixKart database so far

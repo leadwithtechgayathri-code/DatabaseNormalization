@@ -1,0 +1,162 @@
+<Screen layer="intuition" title="QuantixKart's B2B account managers">
+
+QuantixKart has started selling to businesses (B2B). Each business customer gets an **account manager for each product category** — one for stationery, one for electronics.
+
+Two rules:
+
+1. A customer has **one** account manager per category.
+2. Each account manager handles **only one** category.
+
+So Kavya always handles stationery. If you know the customer and the manager, you also know the category.
+
+</Screen>
+
+<Screen layer="visual" title="Find every key" visual={<DatasetKeyFinder dataset="accountManagers" />}>
+
+The rules as FDs:
+
+- `CustomerID, Category → AccountManager`
+- `AccountManager → Category`
+
+Step through the key finder. `CustomerID` is in the must bucket, but alone it isn't enough. Adding one "maybe" attribute at a time finds **two** candidate keys.
+
+</Screen>
+
+<Screen layer="formal" title="Several candidate keys" visual={<KeyExplorer dataset="accountManagers" />}>
+
+`AccountManagers(CustomerID, Category, AccountManager)` has two candidate keys:
+
+- `{CustomerID, Category}`
+- `{CustomerID, AccountManager}`
+
+Every attribute appears in a key, so **all three attributes are prime**.
+
+Keep this table in mind. It looks perfectly tidy, but `AccountManager → Category` has a determinant that isn't a key. In Module 8 it becomes the classic example of a table in 3NF but not BCNF.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="4.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Is {Category, AccountManager} a key of AccountManagers?",
+      options: [
+        {
+          text: "No — it doesn't determine CustomerID",
+          correct: true,
+          explanation: "Kavya handles stationery for both B1 and B3.",
+        },
+        { text: "Yes", correct: false, explanation: "Try it in the key explorer." },
+        {
+          text: "Yes, because all attributes are prime",
+          correct: false,
+          explanation: "Being prime doesn't make a set a key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Tables can have several candidate keys, possibly overlapping.",
+    "The bucket method plus closure finds all of them.",
+    "AccountManagers has keys {CustomerID, Category} and {CustomerID, AccountManager}, so every attribute is prime.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Stopping after finding one key.",
+      fix: "Keep testing combinations that don't contain a key you've already found.",
+    },
+    {
+      mistake: "Thinking overlapping keys are an error.",
+      fix: "Keys can share attributes, like CustomerID here.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Overlapping candidate keys show up in scheduling and assignment tables (rooms, shifts, territories). They're where 3NF and BCNF start to differ, so designers watch for them.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Flight bookings"
+  solution={<DatasetKeyFinder dataset="flightBookings" />}
+>
+
+`Bookings(Passenger, FlightNo, FlightDate, Seat)` with the rules:
+
+- A seat on a flight on a date has one passenger: `FlightNo, FlightDate, Seat → Passenger`.
+- A passenger has one seat on a flight on a date: `Passenger, FlightNo, FlightDate → Seat`.
+
+Find **all** the candidate keys and list the prime attributes.
+
+</TryItElsewhere>
+
+<Quiz
+  id="4.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "How many candidate keys does AccountManagers have?",
+      options: [
+        {
+          text: "2",
+          correct: true,
+          explanation: "{CustomerID, Category} and {CustomerID, AccountManager}.",
+        },
+        { text: "1", correct: false, explanation: "Step through the key finder again." },
+        { text: "3", correct: false, explanation: "{Category, AccountManager} isn't a key." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which attributes of AccountManagers are prime?",
+      options: [
+        { text: "All three", correct: true, explanation: "Each is in at least one candidate key." },
+        {
+          text: "Only CustomerID",
+          correct: false,
+          explanation: "Category and AccountManager are each in one key.",
+        },
+        { text: "None", correct: false, explanation: "Key attributes are prime." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Why must every key of AccountManagers contain CustomerID?",
+      options: [
+        {
+          text: "CustomerID never appears on a right side",
+          correct: true,
+          explanation: "Nothing determines it.",
+        },
+        {
+          text: "It's the first column",
+          correct: false,
+          explanation: "Column order is irrelevant.",
+        },
+        {
+          text: "Because it's the primary key",
+          correct: false,
+          explanation: "The reason is the bucket rule.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

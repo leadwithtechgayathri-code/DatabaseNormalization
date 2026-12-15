@@ -1,0 +1,174 @@
+<Screen layer="intuition" title="The store's original export" visual={<OrdersSheet stage="sheet" />}>
+
+Here is how QuantixKart first kept its orders: **one row per order**. Everything the customer bought is squeezed into a single `Products` cell, like "P1 Pen ×2, P2 Notebook ×1".
+
+That was quick to type, but the owner couldn't answer simple questions. _How many notebooks did we sell? What's each product's price?_ The answers are buried inside text.
+
+So the staff expanded the sheet: **one row for every product in every order**. That's the sheet we'll work with from now on. (In Module 5 you'll learn that this expansion has a name — First Normal Form.)
+
+</Screen>
+
+<Screen layer="visual" title="Spot the repetition: products" visual={<OrdersSheet stage="1nf" highlight="product" />}>
+
+Each row now has the order, the customer and one product, with its price and quantity.
+
+The highlighted cells show **Notebook (P2)**. Its name, category and price of ₹60 are written out again in every row where someone bought a notebook.
+
+Nothing about the notebook changed between those rows. The sheet is simply saying the same thing over and over.
+
+</Screen>
+
+<Screen layer="visual" title="Spot the repetition: customers" visual={<OrdersSheet stage="1nf" highlight="customer" />}>
+
+Now look at customer **C1, Priya Sharma**. Her name and city appear on every row of every order she placed.
+
+Priya lives in Coimbatore. That is **one fact** — but the sheet stores it once per product she has ever bought.
+
+</Screen>
+
+<Screen layer="formal" title="Redundancy" visual={<OrdersAnomalies tabs={["redundancy"]} />}>
+
+Storing the same fact in more than one place is called <TermLink id="redundancy">redundancy</TermLink>.
+
+> **Redundancy:** a value is stored again even though it could be found from another copy of the same fact.
+
+The counter on the right is worked out from the sheet itself. It finds each fact that is smaller than a whole row — "P2's price", "C1's city" — and counts every extra copy.
+
+Redundancy wastes space, but that's the small problem. The big problem is that **copies can disagree**. The next three lessons show the three ways this goes wrong.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<OrdersSheet stage="1nf" highlight="customer" />}>
+
+<Quiz
+  id="0.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: 'How many times is "Coimbatore" stored for customer C1 in the sheet?',
+      options: [
+        {
+          text: "1",
+          correct: false,
+          explanation: "It should only need to be stored once — but count the highlighted rows.",
+        },
+        {
+          text: "3 (one per order)",
+          correct: false,
+          explanation: "Priya has 3 orders, but each order has 2 product rows.",
+        },
+        {
+          text: "6 (one per product row)",
+          correct: true,
+          explanation:
+            "Orders O101, O103 and O107 have two product rows each: 6 copies of one fact.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "QuantixKart's sheet has one row per product in each order.",
+    "Facts about a product or a customer are copied into many rows.",
+    "Storing one fact many times is redundancy — and copies can disagree.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Thinking repetition is fine because it\'s "just storage".',
+      fix: "The danger is inconsistency: when one copy changes and the others don't.",
+    },
+    {
+      mistake: "Counting the Qty column as redundant.",
+      fix: "Qty belongs to one product in one order — each row has its own, so it isn't repeated.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Spreadsheets exported from billing or POS systems look exactly like this. One of the first jobs on a data team is to spot which columns describe the _row_ and which describe something smaller that got copied in.
+
+</InIndustry>
+
+<Quiz
+  id="0.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why did the staff expand the original export to one row per product?",
+      options: [
+        {
+          text: "To answer questions about individual products, like how many notebooks were sold",
+          correct: true,
+          explanation: "With a list in one cell, you can't count or total by product.",
+        },
+        {
+          text: "To remove repetition",
+          correct: false,
+          explanation:
+            "The expansion actually created more repetition of order and customer details.",
+        },
+        {
+          text: "Because spreadsheets can't hold text",
+          correct: false,
+          explanation: "They can — the problem is that a list in a cell is hard to work with.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      multi: true,
+      prompt: "Which of these are repeated in the expanded sheet?",
+      options: [
+        {
+          text: "Notebook's price",
+          correct: true,
+          explanation: "It's copied into every row where a notebook was bought.",
+        },
+        {
+          text: "Priya Sharma's city",
+          correct: true,
+          explanation: "It's copied into every product row of each of her orders.",
+        },
+        {
+          text: "The quantity of P1 in order O101",
+          correct: false,
+          explanation: "That fact belongs to exactly one row.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What is the main danger of redundancy?",
+      options: [
+        {
+          text: "The sheet becomes slower to scroll",
+          correct: false,
+          explanation: "Size matters a little, but it's not the main danger.",
+        },
+        {
+          text: "Copies of the same fact can end up disagreeing",
+          correct: true,
+          explanation: "Change one copy and forget another, and the data contradicts itself.",
+        },
+        {
+          text: "Customers can see each other's orders",
+          correct: false,
+          explanation: "That's a security issue, not a redundancy issue.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

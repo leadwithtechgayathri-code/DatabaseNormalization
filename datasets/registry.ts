@@ -1,0 +1,21 @@
+/** Datasets by name, so lessons (MDX) can refer to them with a plain string. */
+import type { Relation } from "@/engine/types";
+import { orders1NF, ordersUnnormalized } from "./store/orders";
+import { customerContacts } from "./store/customers";
+import { accountManagers } from "./store/accountManagers";
+import { abstractR, flightBookings, hospital, library, students } from "./elsewhere";
+
+export const datasets = {
+  ordersSheet: ordersUnnormalized,
+  orders1NF,
+  customers: customerContacts,
+  accountManagers,
+  library,
+  students,
+  hospital,
+  abstractR,
+  flightBookings,
+} satisfies Record<string, Relation>;
+
+export type DatasetName = keyof typeof datasets;
+export const getDataset = (name: DatasetName): Relation => datasets[name];

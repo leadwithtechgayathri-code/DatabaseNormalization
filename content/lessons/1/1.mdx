@@ -1,0 +1,165 @@
+<Screen layer="intuition" title="Tables have official names">
+
+In Module 0 we used everyday words: table, row, column. Database designers use more precise words, and you'll meet them in every book, course and interview.
+
+They aren't new ideas — just exact names for things you already know. Learning them now means the rules later on can be stated clearly.
+
+</Screen>
+
+<Screen layer="visual" title="Customers, named properly" visual={<RelationAnatomy />}>
+
+Here are QuantixKart's customers, taken from the orders sheet.
+
+- The whole table is a **relation**.
+- Each row is a **tuple**.
+- Each column is an **attribute**.
+- The set of values a column may hold is its **domain**.
+- The number of attributes is the **degree**; the number of tuples is the **cardinality**.
+
+The numbers on the right are counted from the table itself.
+
+</Screen>
+
+<Screen layer="formal" title="Definitions">
+
+| Term                                              | Plain English     | Formal                                          |
+| ------------------------------------------------- | ----------------- | ----------------------------------------------- |
+| <TermLink id="relation">Relation</TermLink>       | A table           | A set of tuples over a fixed list of attributes |
+| <TermLink id="row">Tuple</TermLink>               | A row             | One value for each attribute                    |
+| <TermLink id="column">Attribute</TermLink>        | A named column    | A name paired with a domain                     |
+| <TermLink id="domain">Domain</TermLink>           | Allowed values    | The set of values an attribute may take         |
+| <TermLink id="degree">Degree</TermLink>           | Number of columns | Number of attributes                            |
+| <TermLink id="cardinality">Cardinality</TermLink> | Number of rows    | Number of tuples                                |
+
+Two consequences of "a relation is a **set** of tuples":
+
+1. **No duplicate rows.** The same tuple can't appear twice.
+2. **Order doesn't matter.** Shuffling the rows gives the same relation.
+
+We write a relation's shape (its _schema_) like this: `Customers(CustomerID, CustomerName, CustomerCity)`.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<OrdersSheet stage="1nf" />}>
+
+<Quiz
+  id="1.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "What are the degree and cardinality of the orders sheet on the right?",
+      options: [
+        {
+          text: "Degree 10, cardinality 12",
+          correct: true,
+          explanation: "10 attributes (OrderID … Qty) and 12 tuples.",
+        },
+        {
+          text: "Degree 12, cardinality 10",
+          correct: false,
+          explanation: "Swapped: degree counts columns, cardinality counts rows.",
+        },
+        {
+          text: "Degree 7, cardinality 12",
+          correct: false,
+          explanation: "7 is the number of orders, not the number of attributes.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Relation = table, tuple = row, attribute = column, domain = the allowed values.",
+    "Degree counts attributes; cardinality counts tuples.",
+    "A relation is a set: no duplicate tuples, and row order doesn't matter.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Mixing up degree and cardinality.",
+      fix: "Degree = columns (fixed by the design). Cardinality = rows (changes as data is added).",
+    },
+    {
+      mistake: '"Relation" means a relationship between tables.',
+      fix: "Here, a relation is the table itself. Links between tables are a different idea (foreign keys, lesson 1.5).",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+SQL databases call relations _tables_, tuples _rows_ and attributes _columns_. Strictly speaking a SQL table can hold duplicate rows unless you declare a key — one reason keys (next lessons) matter so much.
+
+</InIndustry>
+
+<Quiz
+  id="1.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: 'Which word means "one row of a relation"?',
+      options: [
+        {
+          text: "Tuple",
+          correct: true,
+          explanation: "A tuple is one value for each attribute — a row.",
+        },
+        {
+          text: "Domain",
+          correct: false,
+          explanation: "A domain is a column's set of allowed values.",
+        },
+        { text: "Degree", correct: false, explanation: "Degree is the number of columns." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "QuantixKart adds 3 new customers. What changes in Customers?",
+      options: [
+        {
+          text: "Its cardinality",
+          correct: true,
+          explanation: "More tuples means a higher cardinality.",
+        },
+        { text: "Its degree", correct: false, explanation: "The columns stay the same." },
+        {
+          text: "Its domains",
+          correct: false,
+          explanation: "The allowed values don't change by adding rows.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Why can't a relation contain the same tuple twice?",
+      options: [
+        {
+          text: "A relation is a set, and sets have no duplicates",
+          correct: true,
+          explanation: "That's the formal definition.",
+        },
+        {
+          text: "It would use too much storage",
+          correct: false,
+          explanation: "Storage isn't the reason.",
+        },
+        {
+          text: "Databases sort rows automatically",
+          correct: false,
+          explanation: "Row order doesn't matter in a relation.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

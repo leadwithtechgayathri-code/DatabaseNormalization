@@ -1,0 +1,160 @@
+<Screen layer="intuition" title="Keys, the reliable way">
+
+In Module 1 we found keys by thinking about the business. That works for small tables, but guessing gets hard as tables grow.
+
+Now we have closure. A set of attributes is a superkey exactly when its closure is **everything**. So finding keys becomes a calculation, not a guess.
+
+</Screen>
+
+<Screen layer="visual" title="Shrink a superkey" visual={<KeyExplorer dataset="orders1NF" />}>
+
+Here's a method that always works:
+
+1. Start with **all** the attributes — that's always a superkey.
+2. Try removing one attribute. If what's left is still a superkey, leave it out.
+3. Keep going until nothing more can be removed.
+
+Click all ten attributes on the right, then remove them one at a time, watching the superkey badge. You'll end at `{OrderID, ProductID}`.
+
+</Screen>
+
+<Screen layer="formal" title="Finding a candidate key with closure">
+
+> **X is a superkey** of R ⇔ `X⁺ = R`.
+> **X is a candidate key** ⇔ X is a superkey and no proper subset of X is.
+
+The shrinking method finds **one** candidate key. To be sure, check minimality: removing **any single** attribute of the key must break the superkey test.
+
+`{OrderID, ProductID}`:
+
+- `{OrderID}⁺` misses the product and `Qty` facts.
+- `{ProductID}⁺` misses the order, customer and `Qty` facts.
+
+So it's minimal: a candidate key.
+
+A table can have several candidate keys, and the shrinking method may find a different one depending on the order you remove attributes. The next two lessons find them all.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<KeyExplorer dataset="customers" showData={false} />}>
+
+<Quiz
+  id="4.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Shrinking Customers' attributes, you removed CustomerID first. Can you still end with a candidate key?",
+      options: [
+        {
+          text: "Yes — {Email} or {Phone} are also candidate keys",
+          correct: true,
+          explanation:
+            "Customers has three candidate keys, so different removal orders find different ones.",
+        },
+        {
+          text: "No — CustomerID is the only key",
+          correct: false,
+          explanation: "Email and Phone also identify customers.",
+        },
+        {
+          text: "No — you must never remove the primary key",
+          correct: false,
+          explanation: "The method doesn't care which key is primary.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "X is a superkey when X⁺ contains every attribute.",
+    "Start from all attributes and remove what isn't needed to find a candidate key.",
+    "Check minimality by removing each attribute in turn.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Stopping at the first superkey you find.",
+      fix: "A superkey may contain extras. Shrink it to a candidate key.",
+    },
+    {
+      mistake: "Assuming the key you found is the only one.",
+      fix: "Tables can have several candidate keys.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+When reverse-engineering a legacy table with no declared key, data engineers often do exactly this: list the business rules, compute closures, and find the minimal identifying columns.
+
+</InIndustry>
+
+<Quiz
+  id="4.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why is the set of all attributes always a superkey?",
+      options: [
+        {
+          text: "Its closure is trivially all attributes",
+          correct: true,
+          explanation: "And a relation can't have duplicate tuples.",
+        },
+        {
+          text: "Because it is the primary key",
+          correct: false,
+          explanation: "It's usually not minimal.",
+        },
+        { text: "It isn't always", correct: false, explanation: "It always is." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt:
+        "{OrderID, ProductID}⁺ is everything, {OrderID}⁺ isn't, {ProductID}⁺ isn't. So {OrderID, ProductID} is…",
+      options: [
+        {
+          text: "A candidate key",
+          correct: true,
+          explanation: "A superkey with no smaller superkey inside it.",
+        },
+        { text: "Only a superkey", correct: false, explanation: "It's also minimal." },
+        { text: "Not a key", correct: false, explanation: "Its closure is everything." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What does the shrinking method guarantee?",
+      options: [
+        {
+          text: "It finds one candidate key",
+          correct: true,
+          explanation: "But not necessarily all of them.",
+        },
+        {
+          text: "It finds every candidate key",
+          correct: false,
+          explanation: "Different removal orders can find different keys.",
+        },
+        {
+          text: "It finds the primary key",
+          correct: false,
+          explanation: "Choosing the primary key is a design decision.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,155 @@
+<Screen layer="intuition" title="QuantixKart keeps a spreadsheet">
+
+QuantixKart is a small online shop in Coimbatore. It sells pens, notebooks, bottles, bags and lamps to customers all over Tamil Nadu and Karnataka.
+
+Every time someone buys something, the owner writes it down in a spreadsheet. That spreadsheet is the store's **data**: facts the business needs to remember — who bought what, when, and for how much.
+
+In this course you'll help QuantixKart turn that spreadsheet into a clean, reliable database. But first, let's agree on the words for the parts of a table.
+
+</Screen>
+
+<Screen layer="visual" title="Rows, columns and cells" visual={<TableAnatomy />}>
+
+A **table** is a grid of data. Press the buttons to highlight each part.
+
+- A **row** describes _one thing_: one product, one customer, one order.
+- A **column** is _one kind of fact_ that every row has, like a price. Every column has a name.
+- A **cell** is where a row meets a column: exactly one fact about one thing.
+
+If you've used Excel or Google Sheets, you already know this. A database table is the same idea — with stricter rules that we'll learn one by one.
+
+</Screen>
+
+<Screen layer="formal" title="The words we'll use" visual={<DatasetTable dataset="customers" caption="QuantixKart's customers" />}>
+
+| Everyday word | What it means here                                |
+| ------------- | ------------------------------------------------- |
+| Table         | A named grid, e.g. `Customers`                    |
+| Row           | One thing the table describes, e.g. customer `C2` |
+| Column        | One named fact every row has, e.g. `CustomerCity` |
+| Cell          | One value: the `CustomerCity` of `C2` is Chennai  |
+
+Look at the customers table. Two customers are both called _Priya Sharma_ from Coimbatore. The `CustomerID` column is what tells them apart. Hold on to that thought — it's the idea of a **key**, coming in Module 1.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="0.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: 'In the customers table, what is "Chennai" in the row for C2?',
+      options: [
+        {
+          text: "A row",
+          correct: false,
+          explanation:
+            "A row is the whole line for one customer — C2's ID, name, email, phone and city together.",
+        },
+        {
+          text: "A column",
+          correct: false,
+          explanation: "The column is CustomerCity: the city of every customer, top to bottom.",
+        },
+        {
+          text: "A cell",
+          correct: true,
+          explanation: "Yes — one value where C2's row meets the CustomerCity column.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Data is the facts a business needs to remember.",
+    "A table is a grid: each row is one thing, each column is one kind of fact, each cell holds one fact.",
+    "Two rows can look alike (two Priya Sharmas) — we need a column that tells them apart.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking a column is one thing (like one customer).",
+      fix: "A column is one kind of fact for every row; a row is one thing.",
+    },
+    {
+      mistake: "Identifying people by name.",
+      fix: "Names repeat. Use an ID column such as CustomerID.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Every app you use — shopping, banking, food delivery — stores its data in tables like these, usually in a database such as PostgreSQL, MySQL or SQL Server. The same row/column ideas apply at millions of rows.
+
+</InIndustry>
+
+<Quiz
+  id="0.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "QuantixKart adds a column called Email to Customers. What does that column hold?",
+      options: [
+        {
+          text: "One email for every customer row",
+          correct: true,
+          explanation: "A column is one kind of fact that every row has.",
+        },
+        {
+          text: "All the store's emails in one cell",
+          correct: false,
+          explanation: "A cell holds one value for one row, not a whole list.",
+        },
+        {
+          text: "A new customer",
+          correct: false,
+          explanation: "A new customer would be a new row, not a column.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which column best tells the two Priya Sharmas apart?",
+      options: [
+        {
+          text: "CustomerName",
+          correct: false,
+          explanation: "Both rows have the same name — that's the problem.",
+        },
+        { text: "CustomerCity", correct: false, explanation: "Both live in Coimbatore." },
+        {
+          text: "CustomerID",
+          correct: true,
+          explanation: "IDs are given out so that no two customers share one.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "How many cells does a table with 5 rows and 4 columns have?",
+      options: [
+        {
+          text: "9",
+          correct: false,
+          explanation: "That adds rows and columns; cells are where each row meets each column.",
+        },
+        { text: "20", correct: true, explanation: "5 rows × 4 columns = 20 cells." },
+        { text: "4", correct: false, explanation: "That's the number of columns." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

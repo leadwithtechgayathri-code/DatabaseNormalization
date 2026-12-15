@@ -6,3 +6,6 @@ export * from "./keys";
 export * from "./normalForms";
 export * from "./anomalies";
 export * from "./detect";
+export * from "./minimalCover";
+export * from "./proof";
+export * from "./integrity";

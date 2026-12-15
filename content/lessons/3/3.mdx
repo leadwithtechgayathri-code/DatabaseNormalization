@@ -1,0 +1,156 @@
+<Screen layer="intuition" title="Everything you can work out">
+
+Suppose you only know an **order ID**. How much of the sheet can you fill in?
+
+- The order tells you its date and customer.
+- The customer tells you their name and city.
+- That's all — you don't know which products, or quantities.
+
+The set of everything you can work out from X is called the **closure** of X.
+
+</Screen>
+
+<Screen layer="visual" title="Watch the closure grow" visual={<DatasetClosure dataset="orders1NF" start="OrderID" />}>
+
+Step through the closure of `{OrderID}`. Each step finds an FD whose left side is already in the set and adds its right side.
+
+Then change the starting set. Try `{ProductID}`, then `{OrderID, ProductID}` — that one reaches every attribute.
+
+</Screen>
+
+<Screen layer="formal" title="Attribute closure X⁺">
+
+> The <TermLink id="closure">closure</TermLink> of X under a set of FDs F, written `X⁺`, is the set of all attributes A such that `X → A` follows from F.
+
+The algorithm:
+
+1. Start with `X⁺ = X`.
+2. Repeat: for each FD `L → R` in F, if `L ⊆ X⁺`, add R to `X⁺`.
+3. Stop when a full pass adds nothing.
+
+For the orders sheet:
+
+- `{OrderID}⁺ = {OrderID, OrderDate, CustomerID, CustomerName, CustomerCity}`
+- `{OrderID, ProductID}⁺` = every attribute
+
+This simple loop replaces long axiom proofs: `X → Y` holds exactly when `Y ⊆ X⁺`.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<DatasetClosure dataset="orders1NF" start="CustomerID" />}>
+
+<Quiz
+  id="3.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "What is {ProductID}⁺?",
+      options: [
+        {
+          text: "{ProductID, ProductName, Category, UnitPrice}",
+          correct: true,
+          explanation: "Only the product rule applies. Check it in the stepper.",
+        },
+        {
+          text: "Every attribute",
+          correct: false,
+          explanation: "ProductID can't reach the order or the quantity.",
+        },
+        {
+          text: "{ProductID}",
+          correct: false,
+          explanation: "ProductID → ProductName, Category, UnitPrice applies.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "X⁺ is everything X determines.",
+    "Compute it by repeatedly applying FDs whose left side is already in the set.",
+    "X → Y holds exactly when Y ⊆ X⁺.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Stopping after one pass.",
+      fix: "New attributes can unlock more FDs. Keep going until a pass adds nothing.",
+    },
+    { mistake: "Forgetting that X⁺ always includes X.", fix: "Reflexivity: start with X itself." },
+  ]}
+/>
+
+<InIndustry>
+
+Closure is the workhorse inside schema-design and data-quality tools. Every key finder and normal-form checker (including the ones in this course) calls it many times.
+
+</InIndustry>
+
+<Quiz
+  id="3.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "When does the closure algorithm stop?",
+      options: [
+        {
+          text: "When a full pass over the FDs adds nothing new",
+          correct: true,
+          explanation: "Then nothing more can be derived.",
+        },
+        {
+          text: "After one pass",
+          correct: false,
+          explanation: "Later FDs may become usable after earlier ones add attributes.",
+        },
+        { text: "When it reaches a key", correct: false, explanation: "It may never reach a key." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "{OrderID}⁺ contains CustomerCity. What does that tell you?",
+      options: [
+        { text: "OrderID → CustomerCity holds", correct: true, explanation: "Y ⊆ X⁺ means X → Y." },
+        {
+          text: "OrderID is a key",
+          correct: false,
+          explanation: "A key's closure must include every attribute.",
+        },
+        {
+          text: "CustomerCity → OrderID holds",
+          correct: false,
+          explanation: "Closure works in one direction.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which closure contains every attribute of the orders sheet?",
+      options: [
+        {
+          text: "{OrderID, ProductID}⁺",
+          correct: true,
+          explanation:
+            "The order gives the order and customer facts, the product gives the product facts, and together they give Qty.",
+        },
+        { text: "{OrderID}⁺", correct: false, explanation: "It misses the products and Qty." },
+        {
+          text: "{CustomerID}⁺",
+          correct: false,
+          explanation: "It only reaches the customer's name and city.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

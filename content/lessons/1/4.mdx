@@ -1,0 +1,148 @@
+<Screen layer="intuition" title="Sometimes one column isn't enough">
+
+Look at the orders sheet again. Each row is one product in one order.
+
+- `OrderID` alone repeats: order O101 has two rows (a pen and a notebook).
+- `ProductID` alone repeats: the notebook appears in four orders.
+
+But **order + product together** never repeat. No order lists the same product twice. To identify a row you need both.
+
+</Screen>
+
+<Screen layer="visual" title="Find the key of the orders sheet" visual={<KeyExplorer dataset="orders1NF" />}>
+
+Try `OrderID` on its own, then `ProductID`, then both together. Watch the rows that clash light up.
+
+Then add `Qty` as well — still a superkey, but no longer minimal.
+
+</Screen>
+
+<Screen layer="formal" title="Composite keys and prime attributes" visual={<PrimeAttributes dataset="orders1NF" />}>
+
+> A <TermLink id="composite-key">composite key</TermLink> is a candidate key with **two or more** attributes.
+
+The orders sheet's only candidate key is `{OrderID, ProductID}`.
+
+Once we know the keys, we can sort attributes into two groups:
+
+> An attribute is <TermLink id="prime-attribute">prime</TermLink> if it belongs to **at least one** candidate key. Otherwise it is **non-prime**.
+
+Here, `OrderID` and `ProductID` are prime. Everything else is non-prime. This split matters a lot later: 2NF and 3NF are rules about **non-prime** attributes.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<PrimeAttributes dataset="customers" />}>
+
+<Quiz
+  id="1.4-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Customers has candidate keys {CustomerID}, {Email}, {Phone}. Is Email prime?",
+      options: [
+        {
+          text: "Yes — it is part of a candidate key",
+          correct: true,
+          explanation: 'Prime means "in some candidate key", not just the primary key.',
+        },
+        {
+          text: "No — only the primary key's attributes are prime",
+          correct: false,
+          explanation: "Every candidate key counts, not only the primary key.",
+        },
+        {
+          text: "No — prime attributes must be numbers",
+          correct: false,
+          explanation: "Type doesn't matter.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A composite key has two or more attributes, like {OrderID, ProductID}.",
+    "Prime attributes are in at least one candidate key; the rest are non-prime.",
+    "Normal forms 2NF and 3NF are rules about non-prime attributes.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Treating each part of a composite key as a key on its own.",
+      fix: "OrderID alone repeats in the sheet. Only the pair identifies a row.",
+    },
+    {
+      mistake: "Only counting the primary key when finding prime attributes.",
+      fix: "Check every candidate key.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Composite keys are common in _junction_ tables that link two things, like order items (order × product) or enrolments (student × course). Many teams still add a surrogate ID column, but keep a UNIQUE constraint on the natural pair.
+
+</InIndustry>
+
+<Quiz
+  id="1.4"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why isn't {OrderID} a key of the orders sheet?",
+      options: [
+        {
+          text: "An order with several products has several rows",
+          correct: true,
+          explanation: "O101 appears twice, so OrderID repeats.",
+        },
+        { text: "OrderID is text", correct: false, explanation: "Text can be a key." },
+        { text: "It is a key", correct: false, explanation: "It repeats, so it isn't." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "In the orders sheet, which attributes are non-prime?",
+      options: [
+        {
+          text: "Everything except OrderID and ProductID",
+          correct: true,
+          explanation: "The only candidate key is {OrderID, ProductID}.",
+        },
+        {
+          text: "Only Qty",
+          correct: false,
+          explanation: "OrderDate, CustomerName, UnitPrice and others are also outside every key.",
+        },
+        { text: "OrderID and ProductID", correct: false, explanation: "Those are the prime ones." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Is {OrderID, ProductID, Qty} a candidate key?",
+      options: [
+        {
+          text: "No — it is a superkey but not minimal",
+          correct: true,
+          explanation: "Qty can be removed and it still identifies rows.",
+        },
+        { text: "Yes", correct: false, explanation: "Candidate keys must be minimal." },
+        {
+          text: "No — it isn't a superkey",
+          correct: false,
+          explanation: "Adding attributes to a key keeps it a superkey.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,160 @@
+<Screen layer="intuition" title="Do you need the whole left side?">
+
+To know the **quantity** in an order line, you need both the order and the product. Drop either one and you can't answer.
+
+To know the **product name**, you also get the right answer from the order and the product together. But you don't need the order at all — the product alone is enough.
+
+Both dependencies hold. Only one of them really _needs_ its whole left side.
+
+</Screen>
+
+<Screen layer="visual" title="Compare two dependencies" visual={<FDClassifierTool dataset="orders1NF" initial="OrderID, ProductID -> Qty" />}>
+
+Look at the "Full" / "Not full" badge for each:
+
+- `OrderID, ProductID -> Qty`
+- `OrderID, ProductID -> ProductName`
+- `OrderID, ProductID -> OrderDate`
+
+For the ones that aren't full, the tool names the smaller part that's already enough.
+
+</Screen>
+
+<Screen layer="formal" title="Full functional dependency">
+
+> `X → Y` is a <TermLink id="full-fd">full functional dependency</TermLink> when **no proper subset of X** determines Y. Every attribute in X is needed.
+
+- `OrderID, ProductID → Qty` is **full**: neither `OrderID` nor `ProductID` alone determines `Qty`.
+- `OrderID, ProductID → ProductName` is **not full**: `ProductID → ProductName` already holds.
+
+An FD with a single attribute on the left is always full — there is no smaller part to try (apart from the empty set, which determines nothing here).
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<FDClassifierTool dataset="orders1NF" />}>
+
+<Quiz
+  id="2.4-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Is OrderID, ProductID → CustomerCity a full dependency?",
+      options: [
+        {
+          text: "No — OrderID alone already determines CustomerCity",
+          correct: true,
+          explanation: "OrderID → CustomerID → CustomerCity, so ProductID isn't needed.",
+        },
+        {
+          text: "Yes — both are needed",
+          correct: false,
+          explanation: "Try OrderID -> CustomerCity in the tool.",
+        },
+        {
+          text: "It doesn't hold at all",
+          correct: false,
+          explanation: "It holds, because OrderID determines the customer's city.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Full dependency: every attribute on the left is needed.",
+    "Not full: some smaller part of the left side already determines the right side.",
+    "Single-attribute left sides are always full.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Thinking "not full" means "doesn\'t hold".',
+      fix: "A not-full FD holds — it just has extra attributes on the left.",
+    },
+    {
+      mistake: "Only checking one-attribute subsets.",
+      fix: "With three or more attributes on the left, check every smaller combination.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+The question "does this column depend on the whole key?" is exactly what reviewers ask about tables with composite keys. If the answer is no, the column usually belongs in another table.
+
+</InIndustry>
+
+<Quiz
+  id="2.4"
+  questions={[
+    {
+      id: "q1",
+      prompt: "When is X → Y full?",
+      options: [
+        {
+          text: "When no proper subset of X determines Y",
+          correct: true,
+          explanation: "All of X is needed.",
+        },
+        {
+          text: "When Y contains every attribute",
+          correct: false,
+          explanation: "That's about superkeys, not fullness.",
+        },
+        {
+          text: "When X is a single attribute",
+          correct: false,
+          explanation: "That's one case where it's automatically full, but not the definition.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which FD on the orders sheet is full?",
+      options: [
+        {
+          text: "OrderID, ProductID → Qty",
+          correct: true,
+          explanation: "Qty needs both the order and the product.",
+        },
+        {
+          text: "OrderID, ProductID → UnitPrice",
+          correct: false,
+          explanation: "ProductID alone determines the price.",
+        },
+        {
+          text: "OrderID, ProductID → OrderDate",
+          correct: false,
+          explanation: "OrderID alone determines the date.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "OrderID, ProductID → ProductName is not full. What does that suggest?",
+      options: [
+        {
+          text: "ProductName depends on only part of the key",
+          correct: true,
+          explanation: "That's a partial dependency — next lesson.",
+        },
+        {
+          text: "ProductName should be part of the key",
+          correct: false,
+          explanation: "Adding it to the key wouldn't help.",
+        },
+        { text: "The FD is wrong", correct: false, explanation: "It holds; it's just not full." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

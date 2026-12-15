@@ -7,7 +7,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, ".") } },
   test: {
-    include: ["engine/**/*.test.ts", "datasets/**/*.test.ts", "components/**/*.test.tsx"],
+    include: [
+      "content/**/*.test.ts",
+      "engine/**/*.test.ts",
+      "datasets/**/*.test.ts",
+      "components/**/*.test.tsx",
+    ],
     environment: "node",
   },
 });

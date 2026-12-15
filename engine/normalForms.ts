@@ -356,3 +356,41 @@ export function checkNF(rel: Relation): Traced<NFReport> {
 
   return { result: { highest, keys, prime: inOrder(prime, rel.attrs), violations }, steps };
 }
+
+/* ------------------------------------------------------------------ */
+/* Full functional dependency                                           */
+/* ------------------------------------------------------------------ */
+
+export interface FullnessCheck {
+  full: boolean;
+  /** A smaller part of the left side that already determines the right side. */
+  smaller?: Attr[];
+  reason: string;
+}
+
+/** X → Y is full when no proper subset of X already determines Y. */
+export function isFullDependency(fd: FD, fds: FD[]): FullnessCheck {
+  const rhs = fd.rhs.filter((a) => !fd.lhs.includes(a));
+  for (let size = 0; size < fd.lhs.length; size++) {
+    for (const S of combinations(fd.lhs, size)) {
+      const c = closureSet(S, fds);
+      if (rhs.every((a) => c.has(a))) {
+        return {
+          full: false,
+          smaller: S,
+          reason:
+            S.length === 0
+              ? `${fmtList(rhs)} needs nothing at all on the left, so ${fmtFD(fd)} is not full.`
+              : `${fmtSet(S)} alone already determines ${fmtList(rhs)}, so the rest of ${fmtSet(fd.lhs)} is not needed — ${fmtFD(fd)} is not a full dependency.`,
+        };
+      }
+    }
+  }
+  return {
+    full: true,
+    reason:
+      fd.lhs.length === 1
+        ? `${fmtFD(fd)} has a single attribute on the left, so it is automatically full.`
+        : `No smaller part of ${fmtSet(fd.lhs)} determines ${fmtList(rhs)} — every attribute on the left is needed, so ${fmtFD(fd)} is full.`,
+  };
+}

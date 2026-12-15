@@ -1,0 +1,164 @@
+<Screen layer="intuition" title="A new product arrives">
+
+QuantixKart's supplier has delivered a new item: the **Phone Stand (P6)**, category Accessories, ₹499.
+
+The owner wants it in the system today, so the website can list it. But nobody has ordered it yet.
+
+Where does it go? The only place the store keeps product details is the orders sheet — and every row there is _a product in an order_. No order, no row.
+
+</Screen>
+
+<Screen layer="visual" title="Try to add it" visual={<OrdersAnomalies tabs={["insert"]} />}>
+
+The form on the right already has the Phone Stand's details. `OrderID` is empty because there is no order.
+
+Press **Try to add this row** and read why it's refused.
+
+Then try typing a made-up order number like `O999`. The row goes in — but now the sheet says someone placed order O999, which never happened.
+
+</Screen>
+
+<Screen layer="formal" title="Insertion anomaly">
+
+Each row of the sheet is identified by **its order and its product together**: (`OrderID`, `ProductID`). Neither part can be left empty, because then the row couldn't be told apart from others. (Module 1 calls this pair the sheet's _key_.)
+
+> An <TermLink id="insertion-anomaly">insertion anomaly</TermLink> happens when you **can't record one fact without also recording another, unrelated fact**.
+
+Here, the fact "P6 is a Phone Stand costing ₹499" can't be stored until an order exists. The same goes for a **new customer** who has signed up but not bought anything yet.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="0.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Meena from Salem creates an account but hasn't ordered anything. What happens if the store tries to save her in the orders sheet?",
+      options: [
+        {
+          text: "It works: a customer row doesn't need an order",
+          correct: false,
+          explanation:
+            "In this sheet every row is a product in an order, so OrderID and ProductID must be filled.",
+        },
+        {
+          text: "It's blocked, or the store has to invent a fake order",
+          correct: true,
+          explanation:
+            "That's the insertion anomaly again — a customer's details can't exist on their own.",
+        },
+        {
+          text: "Her details overwrite Priya's",
+          correct: false,
+          explanation: "Nothing is overwritten; there's simply nowhere valid to put her.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Each row of the sheet is one product in one order, identified by (OrderID, ProductID).",
+    "A new product or customer with no order has nowhere to go.",
+    "Faking an order to get around it puts false facts into the data.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: 'Leaving OrderID blank "just for now".',
+      fix: "The row's identity depends on it. Blank parts of an identifier break lookups and duplicates slip in.",
+    },
+    {
+      mistake: "Thinking this is a spreadsheet limitation.",
+      fix: "It comes from the design: product facts live in a table about order lines.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Placeholder rows like "order 0" or "DUMMY" are a classic sign of an insertion anomaly in real systems. They break reports — suddenly a product shows a sale that never happened.
+
+</InIndustry>
+
+<Quiz
+  id="0.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What is an insertion anomaly?",
+      options: [
+        {
+          text: "Not being able to record a fact without also recording an unrelated fact",
+          correct: true,
+          explanation: "Exactly — product details can't be saved without an order.",
+        },
+        {
+          text: "Adding the same row twice",
+          correct: false,
+          explanation: "That's a duplicate, a different problem.",
+        },
+        {
+          text: "Typing a value into the wrong column",
+          correct: false,
+          explanation: "That's a data-entry error, not a design problem.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why can't OrderID be empty in this sheet?",
+      options: [
+        {
+          text: "It's part of what identifies each row",
+          correct: true,
+          explanation: "Rows are identified by (OrderID, ProductID) together.",
+        },
+        {
+          text: "Spreadsheets don't allow empty cells",
+          correct: false,
+          explanation: "They do — but a database won't allow an empty identifier.",
+        },
+        {
+          text: "Because OrderDate needs it",
+          correct: false,
+          explanation: "The real reason is that it identifies the row.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which workaround creates false data?",
+      options: [
+        {
+          text: "Waiting until someone orders the Phone Stand",
+          correct: false,
+          explanation: "This creates no false data, but the store can't sell what it can't list.",
+        },
+        {
+          text: "Inventing order O999 for the Phone Stand",
+          correct: true,
+          explanation: "O999 never happened, but now the data says it did.",
+        },
+        {
+          text: "Writing the product on a sticky note",
+          correct: false,
+          explanation: "Not great, but it doesn't corrupt the sheet.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,170 @@
+<Screen layer="intuition" title="Facts about half of the key">
+
+The sheet's key is `{OrderID, ProductID}`: each row is _one product in one order_.
+
+But the product's name, category and price aren't facts about _the product in this order_. They are facts about **the product**, full stop. They depend on just half of the key.
+
+That's why they got copied into every order line — and why changing the notebook price took four edits.
+
+</Screen>
+
+<Screen layer="visual" title="Spot the partial dependencies" visual={<DatasetFDGraph dataset="orders1NF" emphasise="partial" />}>
+
+The thick orange arrows start from **part** of the key:
+
+- `ProductID → ProductName, Category, UnitPrice` — product facts.
+- `OrderID → OrderDate, CustomerID` — order facts.
+
+Only `OrderID, ProductID → Qty` (green) depends on the whole key.
+
+</Screen>
+
+<Screen layer="formal" title="Partial dependency">
+
+> A <TermLink id="partial-dependency">partial dependency</TermLink> is a dependency `X → A` where **A is non-prime** and **X is a proper subset of a candidate key**.
+
+Both conditions matter:
+
+- **Non-prime A**: a prime attribute depending on part of a key isn't a partial dependency (that case appears in BCNF, Module 8).
+- **Proper part of a candidate key**: only possible when the key has two or more attributes.
+
+Partial dependencies cause the anomalies you saw in Module 0:
+
+| Anomaly                                    | Caused by       |
+| ------------------------------------------ | --------------- |
+| Can't add the Phone Stand without an order | `ProductID → …` |
+| Notebook price stored 4 times              | `ProductID → …` |
+
+**2NF** (Module 6) is the rule "no partial dependencies".
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<FDClassifierTool dataset="orders1NF" />}>
+
+<Quiz
+  id="2.5-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Is OrderID → CustomerName a partial dependency?",
+      options: [
+        {
+          text: "Yes — OrderID is part of the key, and CustomerName is non-prime",
+          correct: true,
+          explanation:
+            "It's implied through CustomerID, but it's still a partial dependency on the key. Check it in the tool.",
+        },
+        {
+          text: "No — it isn't one of the four rules",
+          correct: false,
+          explanation: "Implied FDs count too.",
+        },
+        {
+          text: "No — CustomerName is prime",
+          correct: false,
+          explanation: "CustomerName isn't in any candidate key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Partial dependency: a non-prime attribute depends on only part of a candidate key.",
+    "Only tables with composite keys can have them.",
+    "They put facts about part of the key (a product, an order) into every row — redundancy and anomalies.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Looking for partial dependencies in a table with a single-attribute key.",
+      fix: "There is no proper part of a single-attribute key to depend on.",
+    },
+    {
+      mistake: "Counting a prime attribute's dependency as partial.",
+      fix: "The definition requires a non-prime dependent.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+The classic code-review comment "price doesn't belong on the order-line table" is a partial-dependency catch. (Sometimes it does belong — as the price _paid at the time_, which is a different fact. Module 11 returns to this.)
+
+</InIndustry>
+
+<Quiz
+  id="2.5"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which is a partial dependency in the orders sheet?",
+      options: [
+        {
+          text: "ProductID → UnitPrice",
+          correct: true,
+          explanation: "ProductID is half the key; UnitPrice is non-prime.",
+        },
+        {
+          text: "OrderID, ProductID → Qty",
+          correct: false,
+          explanation: "That depends on the whole key.",
+        },
+        {
+          text: "CustomerID → CustomerCity",
+          correct: false,
+          explanation:
+            "CustomerID isn't part of the key — that's a transitive dependency (next lesson).",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "A table's only key is {StudentID}. Can it have a partial dependency?",
+      options: [
+        {
+          text: "No — a single-attribute key has no proper part to depend on",
+          correct: true,
+          explanation: "Partial dependencies need a composite key.",
+        },
+        { text: "Yes, always", correct: false, explanation: "They need a composite key." },
+        {
+          text: "Only if it has more than 10 columns",
+          correct: false,
+          explanation: "Column count doesn't matter.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which anomaly does ProductID → UnitPrice cause in the sheet?",
+      options: [
+        {
+          text: "The notebook price must be changed in several rows",
+          correct: true,
+          explanation: "The price is copied into each order line.",
+        },
+        {
+          text: "Rahul disappears when his order is deleted",
+          correct: false,
+          explanation: "That's caused by the customer dependencies.",
+        },
+        {
+          text: "None",
+          correct: false,
+          explanation: "It causes both update and insertion anomalies.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

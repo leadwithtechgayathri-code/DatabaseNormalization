@@ -1,0 +1,162 @@
+<Screen layer="intuition" title="The notebook price goes up">
+
+Paper costs have risen. From today, the **Notebook (P2)** costs ₹75 instead of ₹60.
+
+The owner opens the sheet, finds a notebook row, and changes the price. Job done?
+
+Not quite. That price lives in more than one row. Every row that mentions P2 has its own copy.
+
+</Screen>
+
+<Screen layer="visual" title="Change one copy" visual={<OrdersAnomalies tabs={["update"]} />}>
+
+The highlighted `UnitPrice` in one Notebook row is editable. Change it to 75.
+
+Watch the other copies: they still say 60, and they're flagged as disagreeing. Which price is the true one? The sheet can't tell you.
+
+Then press **Update all copies**. It works — but it took one edit per copy to change a single fact.
+
+</Screen>
+
+<Screen layer="formal" title="Update anomaly">
+
+> An <TermLink id="update-anomaly">update anomaly</TermLink> happens when **changing one fact means changing many rows**. Miss one, and the data contradicts itself.
+
+The cause is the redundancy from lesson 0.2. Because "P2 costs ₹60" is stored in several rows, every change must reach all of them.
+
+The same goes for customers: if Priya moves from Coimbatore to Chennai, every product row of every order she placed must be edited.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="0.4-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Priya Sharma (C1) moves to Chennai. The owner updates her city in 4 of her 6 rows. What is true now?",
+      options: [
+        {
+          text: "Priya lives in Chennai",
+          correct: false,
+          explanation: "Two rows still say Coimbatore, so the sheet doesn't say one clear thing.",
+        },
+        {
+          text: "The sheet contradicts itself about Priya's city",
+          correct: true,
+          explanation: "Some copies say Chennai and some say Coimbatore — an update anomaly.",
+        },
+        {
+          text: "Priya now has two addresses",
+          correct: false,
+          explanation: "She has one city; the sheet just stores it inconsistently.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A fact stored in many rows has to be updated in all of them.",
+    "If any copy is missed, the data disagrees with itself.",
+    "Update anomalies are caused by redundancy.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: '"Find and replace will fix it."',
+      fix: "Only if every copy is found, nobody else is editing, and no other product happens to share the old value.",
+    },
+    {
+      mistake: "Blaming the person who missed a row.",
+      fix: "The design invites the mistake. Store the fact once and it can't happen.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Inconsistent copies are one of the most common data-quality bugs in production: a customer's address correct on one screen and wrong on another. Teams fix it by storing the fact in one table and pointing to it.
+
+</InIndustry>
+
+<Quiz
+  id="0.4"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What causes an update anomaly?",
+      options: [
+        {
+          text: "The same fact is stored in more than one row",
+          correct: true,
+          explanation: "Redundancy means every copy must be changed.",
+        },
+        {
+          text: "A column has the wrong name",
+          correct: false,
+          explanation: "Names don't cause inconsistent copies.",
+        },
+        {
+          text: "The table has too few rows",
+          correct: false,
+          explanation: "It's the opposite — the fact is spread over too many rows.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "If the Notebook appears in 4 rows, how many edits does a price change need?",
+      options: [
+        {
+          text: "1",
+          correct: false,
+          explanation: "That's what we want — but here each row holds its own copy.",
+        },
+        {
+          text: "4",
+          correct: true,
+          explanation: "One per copy. Normalization brings this back to 1.",
+        },
+        {
+          text: "It depends on Qty",
+          correct: false,
+          explanation: "Quantity is irrelevant to the price fact.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which change would NOT cause an update anomaly in this sheet?",
+      options: [
+        {
+          text: "Changing the quantity of P1 in order O101",
+          correct: true,
+          explanation: "That fact lives in exactly one row.",
+        },
+        {
+          text: "Renaming the Desk Lamp",
+          correct: false,
+          explanation: "Its name is copied in every row where it was ordered.",
+        },
+        {
+          text: "Correcting Arjun's city",
+          correct: false,
+          explanation: "His city is copied into each of his product rows.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

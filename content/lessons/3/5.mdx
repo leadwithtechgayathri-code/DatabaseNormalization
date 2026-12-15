@@ -1,0 +1,170 @@
+<Screen layer="intuition" title="Say it with less">
+
+Imagine an intern wrote QuantixKart's rules from scratch. Their list is correct, but messy:
+
+- some rules are written twice in different words,
+- some have extra attributes on the left that aren't needed,
+- some follow from others.
+
+Before using rules to design tables, we tidy them into the **smallest list that says exactly the same thing**.
+
+</Screen>
+
+<Screen layer="visual" title="Tidy the intern's list" visual={<MinimalCoverPlayer fds={"OrderID -> OrderDate, CustomerID, CustomerName\nCustomerID -> CustomerName, CustomerCity\nOrderID, ProductID -> ProductName, Qty\nProductID -> ProductName"} />}>
+
+Step through the three passes:
+
+1. Split every right side into single attributes.
+2. Drop left-side attributes that aren't needed — watch `OrderID, ProductID → ProductName` shrink.
+3. Drop whole dependencies that follow from the others — watch `OrderID → CustomerName` go.
+
+You can edit the list and replay.
+
+</Screen>
+
+<Screen layer="formal" title="Minimal cover">
+
+> A <TermLink id="minimal-cover">minimal cover</TermLink> of F is a set of FDs **equivalent to F** in which:
+>
+> 1. every right side has a single attribute,
+> 2. no left side has an extraneous attribute, and
+> 3. no FD is redundant.
+
+The algorithm, using the closure tests from lesson 3.4:
+
+1. **Split** right sides (decomposition rule).
+2. For each `X → A` and each B in X: if `(X − B)⁺` contains A, remove B.
+3. For each `X → A`: if the _other_ FDs imply it, remove it.
+
+Do step 2 before step 3. A set can have more than one minimal cover — the order you check FDs in can change which one you get.
+
+The 3NF synthesis algorithm (Module 7) starts from a minimal cover.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="3.5-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "F = {A → B, B → C, A → C}. Which FD is redundant?",
+      options: [
+        { text: "A → C", correct: true, explanation: "A → B and B → C already give A → C." },
+        { text: "A → B", correct: false, explanation: "Nothing else gives A → B." },
+        { text: "None", correct: false, explanation: "A → C follows from the other two." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A minimal cover is the tidiest equivalent FD set.",
+    "Split right sides, remove extraneous left-side attributes, remove redundant FDs — in that order.",
+    "Every removal is justified by a closure test.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Removing redundant FDs before shrinking left sides.",
+      fix: "Shrinking can make other FDs redundant. Do step 2 first.",
+    },
+    {
+      mistake: "Testing an FD for redundancy using itself.",
+      fix: "Leave it out and check whether the others still imply it.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+You'll rarely compute a minimal cover by hand at work. But "is this rule already implied by the others?" is a useful question in any constraint or validation design.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Abstract closures"
+  solution={<DatasetClosure dataset="abstractR" start="A, D" />}
+>
+
+R(A, B, C, D, E) with F = `{A → B, B → C, C, D → E}`.
+
+Compute `{A}⁺`, `{D}⁺` and `{A, D}⁺`. Is any of them a superkey? Then step through `{A, D}⁺` in the answer.
+
+</TryItElsewhere>
+
+<Quiz
+  id="3.5"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why does OrderID, ProductID → ProductName lose OrderID?",
+      options: [
+        {
+          text: "{ProductID}⁺ already contains ProductName",
+          correct: true,
+          explanation: "OrderID is extraneous.",
+        },
+        {
+          text: "OrderID is a key",
+          correct: false,
+          explanation: "It isn't — and that's not the test.",
+        },
+        {
+          text: "Right sides must be single attributes",
+          correct: false,
+          explanation: "That's step 1; this is step 2.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why was OrderID → CustomerName removed?",
+      options: [
+        {
+          text: "OrderID → CustomerID and CustomerID → CustomerName imply it",
+          correct: true,
+          explanation: "It's redundant.",
+        },
+        {
+          text: "Customer names repeat",
+          correct: false,
+          explanation: "Repetition doesn't decide redundancy.",
+        },
+        { text: "It was a typo", correct: false, explanation: "It was true, just not needed." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What must be true of a minimal cover and the original FDs?",
+      options: [
+        {
+          text: "They are equivalent",
+          correct: true,
+          explanation: "A minimal cover says exactly the same thing.",
+        },
+        {
+          text: "The cover has exactly half as many FDs",
+          correct: false,
+          explanation: "There's no fixed ratio.",
+        },
+        {
+          text: "The cover implies more",
+          correct: false,
+          explanation: "It implies exactly the same FDs.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

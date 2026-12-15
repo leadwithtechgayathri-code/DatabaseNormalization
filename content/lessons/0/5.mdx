@@ -1,0 +1,158 @@
+<Screen layer="intuition" title="Rahul cancels his order">
+
+Rahul Nair from Madurai placed one order: **O106**, a single backpack. Today he cancels it, so the owner deletes that row.
+
+A week later, Rahul writes in to ask about a refund. The owner searches for him in the sheet… and he isn't there. Neither is his city.
+
+Deleting the order quietly deleted the only record of the customer.
+
+</Screen>
+
+<Screen layer="visual" title="Delete the row" visual={<OrdersAnomalies tabs={["delete"]} />}>
+
+The highlighted row is Rahul's only row. Press **Delete row** and read the message.
+
+Then press **Undo** and look at the rest of the sheet. Is there any other customer, or any product, whose details live in a single row? Those would vanish too.
+
+</Screen>
+
+<Screen layer="formal" title="Deletion anomaly">
+
+> A <TermLink id="deletion-anomaly">deletion anomaly</TermLink> happens when **deleting one fact also deletes a different fact** you wanted to keep.
+
+We only wanted to remove "order O106 contains one backpack". But that row was also the only place storing "C4 is Rahul Nair from Madurai".
+
+It's the flip side of the insertion anomaly. Customer facts can't be _added_ without an order, and they _disappear_ with their last order.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<OrdersSheet stage="1nf" />}>
+
+<Quiz
+  id="0.5-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Order O105 (Arjun, two water bottles) is a single row. If it is deleted, what is lost?",
+      options: [
+        {
+          text: "Arjun's details",
+          correct: false,
+          explanation: "Arjun (C2) also has order O102, so his name and city survive.",
+        },
+        {
+          text: "The Water Bottle's details",
+          correct: false,
+          explanation: "P3 also appears in O102, so its details survive.",
+        },
+        {
+          text: "The order O105 itself — and nothing else",
+          correct: true,
+          explanation:
+            "Here only the order's own facts go. A deletion anomaly needs the *last* copy of another fact.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Deleting a row deletes every fact stored in it.",
+    "If that row held the last copy of a fact about something else (a customer, a product), that fact is lost too.",
+    "Insertion and deletion anomalies are two sides of the same design problem.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: '"Just never delete anything."',
+      fix: "Keeping cancelled orders forever to protect customer data is a workaround, not a design.",
+    },
+    {
+      mistake: "Thinking every deletion is an anomaly.",
+      fix: "It's only an anomaly when an unrelated fact disappears with the row.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+To avoid losing data like this, many systems mark rows as deleted instead of removing them (a "soft delete"). That helps, but a normalized design is what keeps customer data safe when an order goes away.
+
+</InIndustry>
+
+<Quiz
+  id="0.5"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What makes deleting Rahul's order a deletion anomaly?",
+      options: [
+        {
+          text: "It was the only row storing Rahul's customer details",
+          correct: true,
+          explanation: "An unrelated fact (who C4 is) disappeared with the order.",
+        },
+        { text: "The order was expensive", correct: false, explanation: "Price is irrelevant." },
+        {
+          text: "Deleting rows is always an anomaly",
+          correct: false,
+          explanation: "Only when it loses a different fact.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: 'Which anomaly is the "opposite side" of the deletion anomaly?',
+      options: [
+        {
+          text: "Insertion anomaly",
+          correct: true,
+          explanation:
+            "Customer facts can't be added without an order, and vanish with the last order.",
+        },
+        {
+          text: "Update anomaly",
+          correct: false,
+          explanation: "Update anomalies are about inconsistent copies.",
+        },
+        {
+          text: "There isn't one",
+          correct: false,
+          explanation: "Insertion and deletion anomalies come from the same design problem.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "A product appears in exactly one order line. What happens if that order is deleted?",
+      options: [
+        {
+          text: "The product's name, category and price are lost",
+          correct: true,
+          explanation: "That row held the only copy of the product's facts.",
+        },
+        {
+          text: "The product moves to another order",
+          correct: false,
+          explanation: "Nothing moves automatically.",
+        },
+        {
+          text: "Nothing — products are stored elsewhere",
+          correct: false,
+          explanation: 'In this sheet, there is no "elsewhere".',
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
