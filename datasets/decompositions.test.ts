@@ -12,7 +12,13 @@ import {
   to1NF,
   type Decomposition,
 } from "@/engine";
-import { expandOrderItem, orders1NF, ordersFinalSchema, ordersUnnormalized } from "./store/orders";
+import {
+  expandOrderItem,
+  orderTableNames,
+  orders1NF,
+  ordersFinalSchema,
+  ordersUnnormalized,
+} from "./store/orders";
 import { customerPhones, expandAddress } from "./store/customerPhones";
 import { shipments } from "./store/shipments";
 import { accountManagers } from "./store/accountManagers";
@@ -20,15 +26,7 @@ import { accountManagers } from "./store/accountManagers";
 const shape = (d: { relations: { name: string; attrs: string[] }[] }) =>
   d.relations.map((r) => `${r.name}(${r.attrs.join(", ")})`);
 
-const orderNames = {
-  names: {
-    OrderID: "Orders",
-    CustomerID: "Customers",
-    ProductID: "Products",
-    "OrderID, ProductID": "OrderItems",
-  },
-  remainderName: "OrderItems",
-};
+const orderNames = orderTableNames;
 
 /** The spec's final schema, as name(attrs) / pk / fks. */
 const finalShape = ordersFinalSchema.map((t) => ({

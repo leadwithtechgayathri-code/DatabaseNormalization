@@ -10,6 +10,8 @@ export interface AnimatedTableProps {
   attrs: Attr[];
   rows: Row[];
   caption?: ReactNode;
+  /** Name of the scroll region for screen readers (default: the caption, if it is text). */
+  label?: string;
   /** Primary-key attributes (header shows a PK badge). */
   pk?: Attr[];
   /** Foreign-key attributes (header shows an FK badge). */
@@ -24,6 +26,8 @@ export interface AnimatedTableProps {
   rowKey?: (row: Row, index: number) => string;
   /** Prefix for shared layout ids so columns can animate between tables. */
   layoutPrefix?: string;
+  /** With layoutPrefix: only these columns get a shared layout id (default: all). */
+  layoutAttrs?: Attr[];
   /** Custom cell renderer (e.g. an editable input). Return undefined to use the default. */
   renderCell?: (row: Row, attr: Attr, index: number) => ReactNode | undefined;
   /** Text read before the table by screen readers, e.g. "12 rows". */
@@ -52,6 +56,7 @@ export function AnimatedTable({
   attrs,
   rows,
   caption,
+  label,
   pk = [],
   fks = [],
   attrTones = {},
@@ -59,6 +64,7 @@ export function AnimatedTable({
   cellTones = {},
   rowKey = (_r, i) => String(i),
   layoutPrefix,
+  layoutAttrs,
   renderCell,
   summary,
   animateLayout = false,
@@ -68,7 +74,7 @@ export function AnimatedTable({
 
   return (
     <ScrollX
-      label={caption ? `Table: ${caption}` : "Table"}
+      label={label ?? (typeof caption === "string" ? `Table: ${caption}` : "Table")}
       className="w-full rounded-lg border border-border bg-surface"
     >
       <table className="w-full min-w-max border-collapse text-sm">
@@ -90,7 +96,11 @@ export function AnimatedTable({
               return (
                 <motion.th
                   key={a}
-                  layoutId={layoutPrefix ? `${layoutPrefix}-col-${a}` : undefined}
+                  layoutId={
+                    layoutPrefix && (!layoutAttrs || layoutAttrs.includes(a))
+                      ? `${layoutPrefix}-col-${a}`
+                      : undefined
+                  }
                   layout={layoutPrefix ? "position" : undefined}
                   scope="col"
                   className={`border-b border-border px-3 py-2 text-left align-bottom font-mono text-xs font-semibold whitespace-nowrap ${

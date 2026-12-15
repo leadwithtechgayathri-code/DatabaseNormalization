@@ -13,3 +13,4 @@ export * from "./project";
 export * from "./preservation";
 export * from "./decompose";
 export * from "./oneNF";
+export * from "./chase";

@@ -123,7 +123,7 @@ export function StepPlayer({ steps, render, label, initialIndex = 0 }: StepPlaye
         >
           <SkipBack className="h-4 w-4" aria-hidden />
         </CtrlButton>
-        <CtrlButton label="Previous step" onClick={() => go(i - 1)} disabled={i === 0}>
+        <CtrlButton label="Back to previous step" onClick={() => go(i - 1)} disabled={i === 0}>
           <ChevronLeft className="h-4 w-4" aria-hidden />
           <span className="hidden sm:inline">Back</span>
         </CtrlButton>

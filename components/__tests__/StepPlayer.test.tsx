@@ -43,7 +43,7 @@ describe("StepPlayer", () => {
   it("disables Back on the first step and Next on the last", () => {
     const group = setup();
     expect(
-      (screen.getByRole("button", { name: "Previous step" }) as HTMLButtonElement).disabled,
+      (screen.getByRole("button", { name: "Back to previous step" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     for (let i = 0; i < steps.length + 2; i++) fireEvent.keyDown(group, { key: "ArrowRight" });
     expect((screen.getByRole("button", { name: "Next step" }) as HTMLButtonElement).disabled).toBe(

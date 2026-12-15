@@ -6,6 +6,11 @@ import { DependencyDetective } from "@/components/viz/DependencyDetective";
 import { FDArrowBuilder } from "@/components/viz/FDArrowBuilder";
 import { FDGraph } from "@/components/viz/FDGraph";
 import { KeyFinder } from "@/components/viz/KeyFinder";
+import { NFDetector } from "@/components/viz/NFDetector";
+import { DecompositionView } from "@/components/viz/DecompositionView";
+import { decomposeBCNF, decompose2NF } from "@/engine/decompose";
+import { orderTableNames } from "@/datasets/store/orders";
+import { accountManagers as amData } from "@/datasets/store/accountManagers";
 import { Quiz } from "@/components/lesson/Quiz";
 import { TermLink } from "@/components/lesson/TermLink";
 import {
@@ -42,10 +47,41 @@ export function Gallery() {
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-6">
       <div>
         <h1 className="text-3xl font-bold">Component gallery</h1>
-        <p className="text-muted">
-          Developer page for checking Release 1 components on QuantixKart data.
-        </p>
+        <p className="text-muted">Developer page for checking components on QuantixKart data.</p>
       </div>
+      <Section title="NFDetector">
+        <NFDetector />
+      </Section>
+      <Section title="DecompositionView (orders → 2NF)">
+        <DecompositionView
+          source={orders1NF}
+          trace={decompose2NF(orders1NF, orderTableNames)}
+          label="Orders sheet to 2NF"
+        />
+      </Section>
+      <Section title="DecompositionView (account managers → BCNF, loses a rule)">
+        <DecompositionView
+          source={amData}
+          trace={decomposeBCNF(amData, {
+            names: { AccountManager: "ManagerCategory" },
+            remainderName: "CustomerManager",
+          })}
+          label="Account managers to BCNF"
+        />
+      </Section>
+      <Section title="NFLadder with status">
+        <NFLadder
+          label="Normal form ladder with status"
+          status={{
+            "1NF": "met",
+            "2NF": "met",
+            "3NF": "not-met",
+            BCNF: "not-met",
+            "4NF": "unchecked",
+            "5NF": "unchecked",
+          }}
+        />
+      </Section>
       <Section title="AnomalySimulator">
         <AnomalySimulator
           relation={orders1NF}

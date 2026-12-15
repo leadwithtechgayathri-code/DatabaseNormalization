@@ -208,3 +208,14 @@ export function expandOrderItem(item: string): Row {
   const p = product(m[1]);
   return { ...p, ProductName: m[2], Qty: Number(m[3]) };
 }
+
+/** Table names for decomposing the orders sheet (Orders, Customers, Products, OrderItems). */
+export const orderTableNames = {
+  names: {
+    OrderID: "Orders",
+    CustomerID: "Customers",
+    ProductID: "Products",
+    "OrderID, ProductID": "OrderItems",
+  },
+  remainderName: "OrderItems",
+};

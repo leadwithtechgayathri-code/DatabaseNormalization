@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const pages = ["/", "/learn", "/glossary", "/learn/0/2", "/learn/2/5", "/learn/4/3", "/playground"];
+const pages = [
+  "/",
+  "/learn",
+  "/glossary",
+  "/learn/0/2",
+  "/learn/2/5",
+  "/learn/4/3",
+  "/playground",
+  // Developer gallery: every interactive component (dev server only).
+  "/dev/components",
+];
 
 for (const path of pages) {
   for (const theme of ["light", "dark"] as const) {
@@ -22,3 +32,17 @@ for (const path of pages) {
     });
   }
 }
+
+test("NF detector: a finished 3NF fix has no axe violations", async ({ page }) => {
+  await page.goto("/dev/components");
+  await page.getByLabel("Table to check").selectOption("orders1NF");
+  await page.getByRole("button", { name: "to 3NF" }).click();
+  const player = page.getByRole("group", { name: /Fixing Orders1NF to 3NF/ });
+  const next = player.getByRole("button", { name: "Next step" });
+  while (await next.isEnabled()) await next.click();
+  await expect(player.getByText("Lossless ✓")).toBeVisible();
+  const results = await new AxeBuilder({ page }).include("section[aria-label^='Fix ']").analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+  ).toEqual([]);
+});
