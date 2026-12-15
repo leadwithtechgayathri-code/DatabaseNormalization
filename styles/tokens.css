@@ -1,0 +1,67 @@
+/*
+ * Design tokens (CLAUDE.md §6). 60-30-10: background / surfaces / accent.
+ * Semantic colours keep their meaning on both themes; text shades are adjusted
+ * for WCAG AA contrast (the spec's base hues are kept for fills and borders).
+ */
+:root {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --border: #eef2f7;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --accent: #4f46e5;
+  --accent-text: #4338ca;
+  --on-accent: #ffffff;
+
+  --pk: #d97706;
+  --pk-text: #92400e;
+  --fk: #2563eb;
+  --fk-text: #1d4ed8;
+  --partial: #ea580c;
+  --partial-text: #9a3412;
+  --transitive: #7c3aed;
+  --transitive-text: #6d28d9;
+  --violation: #dc2626;
+  --violation-text: #b91c1c;
+  --fixed: #16a34a;
+  --fixed-text: #15803d;
+
+  --header-h: 64px;
+  --motion-fast: 250ms;
+  --motion-base: 350ms;
+  --motion-slow: 450ms;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #111827;
+  --surface-2: #172033;
+  --border: #1f2937;
+  --border-strong: #374151;
+  --text: #e5e7eb;
+  --text-muted: #9ca3af;
+  --accent: #818cf8;
+  --accent-text: #a5b4fc;
+  --on-accent: #0b1120;
+
+  --pk: #f59e0b;
+  --pk-text: #fbbf24;
+  --fk: #60a5fa;
+  --fk-text: #93c5fd;
+  --partial: #fb923c;
+  --partial-text: #fdba74;
+  --transitive: #a78bfa;
+  --transitive-text: #c4b5fd;
+  --violation: #f87171;
+  --violation-text: #fca5a5;
+  --fixed: #4ade80;
+  --fixed-text: #86efac;
+}
+
+[data-motion="reduce"] {
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+}
