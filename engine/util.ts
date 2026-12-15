@@ -9,6 +9,9 @@ export const fmtList = (attrs: Iterable<Attr>) => [...attrs].join(", ");
 /** Format an FD the way lessons write it: A, B → C. */
 export const fmtFD = (fd: FD) => `${fmtList(fd.lhs)} → ${fmtList(fd.rhs)}`;
 
+/** Format a table's schema the way lessons write it: Orders(OrderID, OrderDate). */
+export const fmtSchema = (name: string, attrs: Iterable<Attr>) => `${name}(${fmtList(attrs)})`;
+
 /** Stable id for an FD: its explicit id, else its text. */
 export const fdId = (fd: FD) => fd.id ?? fmtFD(fd);
 

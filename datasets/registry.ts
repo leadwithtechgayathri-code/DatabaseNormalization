@@ -3,6 +3,8 @@ import type { Relation } from "@/engine/types";
 import { orders1NF, ordersUnnormalized } from "./store/orders";
 import { customerContacts } from "./store/customers";
 import { accountManagers } from "./store/accountManagers";
+import { customerPhones } from "./store/customerPhones";
+import { shipments } from "./store/shipments";
 import { abstractR, flightBookings, hospital, library, students } from "./elsewhere";
 
 export const datasets = {
@@ -10,6 +12,8 @@ export const datasets = {
   orders1NF,
   customers: customerContacts,
   accountManagers,
+  customerPhones,
+  shipments,
   library,
   students,
   hospital,

@@ -1,5 +1,6 @@
 "use client";
 
+import { ScrollX } from "@/components/ui/ScrollX";
 import { AnimatePresence, motion } from "framer-motion";
 import type { ReactNode } from "react";
 import type { Attr, Cell, Row, Tone } from "@/engine/types";
@@ -66,7 +67,10 @@ export function AnimatedTable({
   const hasRowTones = rowTones !== undefined;
 
   return (
-    <div className="w-full overflow-x-auto rounded-lg border border-border bg-surface">
+    <ScrollX
+      label={caption ? `Table: ${caption}` : "Table"}
+      className="w-full rounded-lg border border-border bg-surface"
+    >
       <table className="w-full min-w-max border-collapse text-sm">
         {caption && (
           <caption className="px-3 py-2 text-left font-semibold text-text">
@@ -148,7 +152,7 @@ export function AnimatedTable({
           </AnimatePresence>
         </tbody>
       </table>
-    </div>
+    </ScrollX>
   );
 }
 

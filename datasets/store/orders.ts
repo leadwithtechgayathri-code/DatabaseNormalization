@@ -196,3 +196,15 @@ export const ordersFinalSchema = [
     ],
   },
 ] as const;
+
+/**
+ * How staff expanded one item of the Products cell into columns ("P1 Pen ×2" →
+ * ProductID, ProductName, Category, UnitPrice, Qty), looking the rest up in the catalogue.
+ * Used with to1NF to turn ordersUnnormalized into orders1NF.
+ */
+export function expandOrderItem(item: string): Row {
+  const m = /^(\S+)\s+(.+?)\s+×(\d+)$/.exec(item.trim());
+  if (!m) throw new Error(`Can't read the order item "${item}".`);
+  const p = product(m[1]);
+  return { ...p, ProductName: m[2], Qty: Number(m[3]) };
+}

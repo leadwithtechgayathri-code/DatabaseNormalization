@@ -4,6 +4,7 @@ import { site } from "@/config/site";
 import { course, lessonHref } from "@/content/course";
 import { HeroSplit } from "@/components/landing/HeroSplit";
 import { ContinueCard } from "@/components/progress/ContinueCard";
+import { ScrollX } from "@/components/ui/ScrollX";
 import { NFLadder } from "@/components/lesson/NFLadder";
 
 const learn = [
@@ -71,9 +72,9 @@ export default function Home() {
           Each step up removes one kind of repeated fact. You&apos;ll climb every rung on
           QuantixKart&apos;s own data.
         </p>
-        <div className="mt-6 overflow-x-auto pb-2">
+        <ScrollX label="Normal-form ladder" className="mt-6 pb-2">
           <NFLadder />
-        </div>
+        </ScrollX>
       </section>
 
       <section className="grid gap-10 border-t border-border py-12 md:grid-cols-2">
@@ -89,7 +90,7 @@ export default function Home() {
           </ul>
           <p className="mt-6 text-sm text-muted">
             Live now: {live.map((m) => `Module ${m.n}`).join(", ")} ·{" "}
-            <Link href="/learn" className="text-accent-text hover:underline">
+            <Link href="/learn" className="text-accent-text underline">
               See the full course
             </Link>
           </p>

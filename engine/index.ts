@@ -9,3 +9,7 @@ export * from "./detect";
 export * from "./minimalCover";
 export * from "./proof";
 export * from "./integrity";
+export * from "./project";
+export * from "./preservation";
+export * from "./decompose";
+export * from "./oneNF";

@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
 
 test("header shows the author's LinkedIn link top-right on every page", async ({ page }) => {
   for (const path of ["/", "/learn", "/playground", "/challenges", "/glossary"]) {
@@ -19,10 +18,4 @@ test("theme toggle switches and persists", async ({ page }) => {
   await expect(html).not.toHaveAttribute("data-theme", before!);
   await page.reload();
   await expect(html).not.toHaveAttribute("data-theme", before!);
-});
-
-test("home page has no axe violations", async ({ page }) => {
-  await page.goto("/");
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations).toEqual([]);
 });

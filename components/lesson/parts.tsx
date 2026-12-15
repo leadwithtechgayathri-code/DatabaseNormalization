@@ -6,19 +6,23 @@ function Panel({
   icon,
   title,
   tone,
+  level = 3,
   children,
 }: {
   icon: ReactNode;
   title: string;
   tone: string;
+  /** Heading level: 2 when the panel comes before the screen's own heading. */
+  level?: 2 | 3;
   children: ReactNode;
 }) {
+  const H = level === 2 ? "h2" : "h3";
   return (
     <aside className={`rounded-xl border-l-4 bg-surface p-4 shadow-sm ${tone}`}>
-      <h3 className="flex items-center gap-2 font-semibold">
+      <H className="flex items-center gap-2 font-semibold">
         {icon}
         {title}
-      </h3>
+      </H>
       <div className="mt-2 text-[0.97rem]">{children}</div>
     </aside>
   );
@@ -31,6 +35,7 @@ export function YouWillNeed({ items }: { items: { href: string; label: string }[
       icon={<BookOpen className="h-5 w-5 text-accent-text" aria-hidden />}
       title="You'll need"
       tone="border-accent"
+      level={2}
     >
       {items.length === 0 ? (
         <p>Nothing — this lesson starts from zero.</p>
