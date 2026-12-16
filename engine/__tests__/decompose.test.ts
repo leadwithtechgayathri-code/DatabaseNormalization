@@ -86,6 +86,11 @@ describe("defaultTableName", () => {
     expect(defaultTableName(["Status"])).toBe("Status");
     expect(defaultTableName(["OrderID", "ProductID"])).toBe("OrderProducts");
   });
+
+  it("pluralises a final consonant + y as -ies", () => {
+    expect(defaultTableName(["Category"])).toBe("Categories");
+    expect(defaultTableName(["Day"])).toBe("Days");
+  });
 });
 
 describe("decompose2NF", () => {
@@ -118,6 +123,11 @@ describe("decompose2NF", () => {
 });
 
 describe("synthesize3NF", () => {
+  it("keeps the original name when one group already holds every column", () => {
+    const d = synthesize3NF({ ...R("SCI", "S, C -> I; I -> C"), name: "Teaching" }).result;
+    expect(shape(d)).toEqual(["Teaching(S,C,I)"]);
+  });
+
   it("makes one table per left side and keeps all FDs", () => {
     const d = synthesize3NF(R("ABCD", "A, B -> C; C -> D; D -> A")).result;
     expect(shape(d)).toEqual(["ABs(A,B,C)", "Cs(C,D)", "Ds(D,A)"]);

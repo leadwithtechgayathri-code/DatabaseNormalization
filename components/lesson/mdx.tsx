@@ -25,6 +25,14 @@ import {
   BuildFDsChallenge,
 } from "./presets/fds";
 import { DatasetClosure, ProofPlayer, ClosureToolkit, MinimalCoverPlayer } from "./presets/closure";
+import {
+  NFCheck,
+  NormalizePlayer,
+  OneNFCompare,
+  SchemaNF,
+  SchemaAnomalies,
+  LostRuleDemo,
+} from "./presets/normalForms";
 
 export const lessonComponents = {
   Screen,
@@ -59,4 +67,10 @@ export const lessonComponents = {
   ProofPlayer,
   ClosureToolkit,
   MinimalCoverPlayer,
+  NFCheck,
+  NormalizePlayer,
+  OneNFCompare,
+  SchemaNF,
+  SchemaAnomalies,
+  LostRuleDemo,
 };

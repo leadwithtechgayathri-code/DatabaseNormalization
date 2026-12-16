@@ -7,15 +7,18 @@ import { ToneBadge } from "@/components/ui/ToneBadge";
 /** "QuantixKart database so far" — the store's schema at the learner's point in the course. */
 export function StoreMap({
   module,
+  lesson,
   stageId,
   defaultOpen = true,
 }: {
   module?: number;
+  /** Lesson number within the module, for stages that start mid-module. */
+  lesson?: number;
   stageId?: string;
   defaultOpen?: boolean;
 }) {
   const stage =
-    (stageId && storeStages.find((s) => s.id === stageId)) || stageForModule(module ?? 0);
+    (stageId && storeStages.find((s) => s.id === stageId)) || stageForModule(module ?? 0, lesson);
   return (
     <details
       className="group rounded-xl border border-border bg-surface shadow-sm"

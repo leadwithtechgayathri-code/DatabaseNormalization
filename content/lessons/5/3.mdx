@@ -1,0 +1,163 @@
+<Screen layer="intuition" title="Back to the orders export">
+
+The orders export has one row per order, with the products in a single cell.
+
+Here the products aren't an extra fact about the order — **they are what each order line is about**. So the fix is to flatten: one row per product in each order, with the order's details copied onto each row.
+
+This is exactly the expanded sheet you used in Module 0. Now it has a name: the orders sheet in 1NF.
+
+</Screen>
+
+<Screen layer="visual" title="Flatten the export" visual={<NormalizePlayer dataset="ordersSheet" target="1NF" />}>
+
+Step through the rows. Each order with two products becomes two rows. Orders with one product stay one row.
+
+The last step gives the result: 7 rows became 12, and with the store's rules the key is now `{OrderID, ProductID}` — one product in one order.
+
+</Screen>
+
+<Screen layer="visual" title="The new table, checked" visual={<NFCheck dataset="orders1NF" fixLevels={[]} />}>
+
+The 1NF sheet passes the first rung of the ladder. Every cell holds one value, and `{OrderID, ProductID}` identifies each row.
+
+But look at the problems the detector still lists: two **partial** dependencies and one **transitive** one. 1NF only fixed the shape of the cells — the repeated facts are all still there.
+
+</Screen>
+
+<Screen layer="visual" title="The anomalies are still here" visual={<OrdersAnomalies />}>
+
+Re-run the three anomaly demos on the 1NF sheet:
+
+- **Insert**: you still can't add the Phone Stand before someone orders it.
+- **Update**: the Notebook's price is still stored in several rows.
+- **Delete**: deleting Rahul's only order still deletes Rahul.
+
+1NF is necessary, but it doesn't remove redundancy. That's the job of 2NF and 3NF.
+
+</Screen>
+
+<Screen layer="formal" title="What 1NF gives you">
+
+After 1NF:
+
+- every value can be searched, sorted and counted on its own,
+- dependencies like `ProductID → UnitPrice` can be checked row by row,
+- the table has a key: `{OrderID, ProductID}`.
+
+What 1NF doesn't do: split facts about different things (orders, products, customers) into their own tables. The anomalies come from those facts sharing one table.
+
+<StoreMap module={5} />
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "The orders export is flattened to one row per product in each order.",
+    "The 1NF sheet has 12 rows and the key {OrderID, ProductID}.",
+    "1NF fixes the shape of the cells, not the repetition.",
+    "All three anomalies are still present after 1NF.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking 1NF removes redundancy.",
+      fix: "Flattening often adds copies; 2NF and 3NF remove them.",
+    },
+    {
+      mistake: "Keeping OrderID as the key after flattening.",
+      fix: "An order now has several rows, so the key must include ProductID.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Data engineers do this step constantly when loading CSV or JSON exports: "explode" a list column into rows, then normalize the result into proper tables.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Employee skills sheet"
+  solution={<NormalizePlayer dataset="employeeSkills" target="1NF" />}
+>
+
+An HR sheet has `Employees(EmpID, EmpName, Skills, Phone1, Phone2)`, where `Skills` holds a list like "SQL, Python".
+
+Bring it to 1NF. Which columns are a list, which are a repeating group, and which tables do you end up with?
+
+</TryItElsewhere>
+
+<Quiz
+  id="5.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "After flattening, what is the key of the orders sheet?",
+      options: [
+        {
+          text: "{OrderID, ProductID}",
+          correct: true,
+          explanation: "Each row is one product in one order.",
+        },
+        {
+          text: "{OrderID}",
+          correct: false,
+          explanation: "Order O101 now has two rows.",
+        },
+        {
+          text: "{ProductID}",
+          correct: false,
+          explanation: "The Notebook appears in several orders.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Is the 1NF orders sheet free of anomalies?",
+      options: [
+        {
+          text: "No — insertion, update and deletion anomalies remain",
+          correct: true,
+          explanation: "They come from partial and transitive dependencies, fixed in 2NF and 3NF.",
+        },
+        {
+          text: "Yes",
+          correct: false,
+          explanation: "Re-run the simulator: all three still happen.",
+        },
+        {
+          text: "Only the deletion anomaly remains",
+          correct: false,
+          explanation: "Insertion and update anomalies remain too.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Why flatten the products instead of moving them to a separate table right away?",
+      options: [
+        {
+          text: "Each product line is what the row is about, with its own Qty",
+          correct: true,
+          explanation: "The tidy split into Orders, Products and OrderItems comes next, in 2NF.",
+        },
+        {
+          text: "Separate tables are not allowed in 1NF",
+          correct: false,
+          explanation: "They are — that's how phones were fixed.",
+        },
+        {
+          text: "Flattening removes the repeated customer details",
+          correct: false,
+          explanation: "It copies them onto more rows.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

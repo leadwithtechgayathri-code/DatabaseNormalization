@@ -17,6 +17,8 @@ export interface StoreStage {
   label: string;
   /** Module where this stage first appears. */
   module: number;
+  /** Lesson within that module (default 1). */
+  lesson?: number;
   tables: MapTable[];
 }
 
@@ -26,6 +28,43 @@ const final = ordersFinalSchema.map((t) => ({
   pk: [...t.pk],
   fks: t.fks.map((f) => ({ attrs: [...f.attrs], references: f.references })),
 }));
+
+/** Module 7.3: shipments split by 3NF synthesis. */
+const shipping: MapTable[] = [
+  {
+    name: "Shipments",
+    attrs: ["ShipmentID", "OrderID", "CourierID", "Pincode", "ShippedDate"],
+    pk: ["ShipmentID"],
+    fks: [
+      { attrs: ["OrderID"], references: "Orders" },
+      { attrs: ["CourierID"], references: "Couriers" },
+      { attrs: ["Pincode"], references: "Pincodes" },
+    ],
+  },
+  {
+    name: "Couriers",
+    attrs: ["CourierID", "CourierName", "CourierPhone"],
+    pk: ["CourierID"],
+    fks: [],
+  },
+  { name: "Pincodes", attrs: ["Pincode", "City", "State"], pk: ["Pincode"], fks: [] },
+];
+
+/** Module 8.3: the B2B account managers after BCNF. */
+const b2b: MapTable[] = [
+  {
+    name: "ManagerCategory",
+    attrs: ["AccountManager", "Category"],
+    pk: ["AccountManager"],
+    fks: [],
+  },
+  {
+    name: "CustomerManager",
+    attrs: ["CustomerID", "AccountManager"],
+    pk: ["CustomerID", "AccountManager"],
+    fks: [{ attrs: ["AccountManager"], references: "ManagerCategory" }],
+  },
+];
 
 export const storeStages: StoreStage[] = [
   {
@@ -60,8 +99,25 @@ export const storeStages: StoreStage[] = [
     ],
   },
   { id: "3nf", label: "Four tables (3NF)", module: 7, tables: final },
+  {
+    id: "shipments",
+    label: "Orders + shipments (3NF)",
+    module: 7,
+    lesson: 3,
+    tables: [...final, ...shipping],
+  },
+  {
+    id: "b2b",
+    label: "Orders, shipments and B2B managers (BCNF)",
+    module: 8,
+    lesson: 3,
+    tables: [...final, ...shipping, ...b2b],
+  },
 ];
 
-/** The latest stage reached by a given module. */
-export const stageForModule = (module: number) =>
-  [...storeStages].reverse().find((s) => s.module <= module) ?? storeStages[0];
+const at = (module: number, lesson = 1) => module * 100 + lesson;
+
+/** The latest stage reached at a given module (and lesson). */
+export const stageForModule = (module: number, lesson = 99) =>
+  [...storeStages].reverse().find((s) => at(s.module, s.lesson) <= at(module, lesson)) ??
+  storeStages[0];

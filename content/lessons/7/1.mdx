@@ -1,0 +1,191 @@
+<Screen layer="intuition" title="A fact about a fact">
+
+After 2NF, the Orders table is `Orders(OrderID, OrderDate, CustomerID, CustomerName, CustomerCity)`.
+
+Every column depends on the whole key `OrderID` — there's no partial dependency left. But `CustomerName` and `CustomerCity` aren't really facts about the **order**. They're facts about the **customer**, and the order only reaches them through `CustomerID`:
+
+`OrderID → CustomerID → CustomerName, CustomerCity`
+
+So Priya's name is copied onto every order she places. A fact that hangs off another non-key column is a <TermLink id="transitive-dependency">transitive dependency</TermLink> (lesson 2.6).
+
+</Screen>
+
+<Screen layer="visual" title="The detector on Orders" visual={<NFCheck dataset="orders1NF" after="2NF" table="Orders" fixLevels={[]} />}>
+
+The Orders table from the 2NF split is **2NF, not 3NF**.
+
+The purple **Transitive** problem: `CustomerID → CustomerName, CustomerCity`. `CustomerID` is not a key of Orders (a customer has many orders), yet it decides two other columns.
+
+</Screen>
+
+<Screen layer="formal" title="The 3NF rule">
+
+> A table is in <TermLink id="third-normal-form">Third Normal Form (3NF)</TermLink> when it is in 2NF and **no non-prime attribute depends transitively on a key** — no non-key column decides another non-key column.
+
+The precise version, which also covers 2NF in one line:
+
+> For every non-trivial dependency `X → A` that holds: **X is a superkey**, or **A is prime**.
+
+Check Orders with it: `CustomerID → CustomerCity`. Is `{CustomerID}` a superkey of Orders? No. Is `CustomerCity` prime? No. So 3NF is broken.
+
+The "or A is prime" escape is small but important — Module 8 is about the cases it lets through.
+
+<NFLadder current="3NF" reached="2NF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn" visual={<NFCheck dataset="shipments" fixLevels={[]} />}>
+
+<Quiz
+  id="7.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "In the shipments sheet, why does Pincode → City break 3NF?",
+      options: [
+        {
+          text: "Pincode isn't a superkey and City isn't prime",
+          correct: true,
+          explanation: "Both escapes fail, so the rule is broken.",
+        },
+        {
+          text: "Pincode is only part of the key",
+          correct: false,
+          explanation:
+            "The key is ShipmentID; Pincode isn't part of it. That would be a 2NF problem.",
+        },
+        {
+          text: "City repeats",
+          correct: false,
+          explanation: "Repetition is the symptom; the rule is about the dependency.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Does ShipmentID → Pincode break 3NF?",
+      options: [
+        {
+          text: "No — ShipmentID is a superkey",
+          correct: true,
+          explanation: "Anything the key decides is fine.",
+        },
+        {
+          text: "Yes — Pincode is non-prime",
+          correct: false,
+          explanation: "The left side is a key, which satisfies the rule.",
+        },
+        {
+          text: "Yes — it's transitive",
+          correct: false,
+          explanation: "It's a direct dependency on the key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "3NF = 2NF + no non-key column deciding another non-key column.",
+    "Formal: for every X → A, X is a superkey or A is prime.",
+    "Orders (after 2NF) breaks 3NF through CustomerID → CustomerName, CustomerCity.",
+    "Shipments breaks 3NF through CourierID → … and Pincode → ….",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Calling OrderID → CustomerName a problem.",
+      fix: "OrderID is the key; the problem is the middle step, CustomerID → CustomerName.",
+    },
+    {
+      mistake: "Forgetting the 'A is prime' escape.",
+      fix: "A determinant that isn't a key is allowed in 3NF when the column it decides is prime.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+"Every non-key column depends on the key, the whole key, and nothing but the key" is the classic one-line summary of 2NF + 3NF that database designers still quote.
+
+</InIndustry>
+
+<Quiz
+  id="7.1"
+  questions={[
+    {
+      id: "q1",
+      prompt:
+        "Which dependency makes Orders(OrderID, OrderDate, CustomerID, CustomerName, CustomerCity) break 3NF?",
+      options: [
+        {
+          text: "CustomerID → CustomerName, CustomerCity",
+          correct: true,
+          explanation: "CustomerID isn't a key of Orders.",
+        },
+        {
+          text: "OrderID → OrderDate",
+          correct: false,
+          explanation: "OrderID is the key.",
+        },
+        {
+          text: "OrderID → CustomerID",
+          correct: false,
+          explanation: "The key may decide anything.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "X → A is allowed in 3NF when…",
+      options: [
+        {
+          text: "X is a superkey, or A is prime",
+          correct: true,
+          explanation: "That's the formal rule.",
+        },
+        {
+          text: "X is a single column",
+          correct: false,
+          explanation: "CustomerID is a single column, and it still breaks 3NF.",
+        },
+        {
+          text: "A is non-prime",
+          correct: false,
+          explanation: "Non-prime A is exactly when X must be a superkey.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Is a table in 3NF always in 2NF?",
+      options: [
+        {
+          text: "Yes — each normal form includes the ones below",
+          correct: true,
+          explanation: "A partial dependency also fails the 3NF rule.",
+        },
+        {
+          text: "No",
+          correct: false,
+          explanation: "The ladder is cumulative.",
+        },
+        {
+          text: "Only with a single-column key",
+          correct: false,
+          explanation: "It holds for any table.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

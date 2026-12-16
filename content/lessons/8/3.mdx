@@ -1,0 +1,189 @@
+<Screen layer="intuition" title="Split on the troublemaker">
+
+The fix is familiar: the rule `AccountManager → Category` gets its own table, keyed by `AccountManager`. Each manager's category is then stored once.
+
+The rest keeps who manages whom: `(CustomerID, AccountManager)`.
+
+But there's a catch. The other rule — _a customer has one manager per category_ — needs `CustomerID`, `Category` and `AccountManager` together. After the split, no single table has all three.
+
+</Screen>
+
+<Screen layer="visual" title="The BCNF split" visual={<NormalizePlayer dataset="accountManagers" target="BCNF" />}>
+
+Step through:
+
+1. The violation `AccountManager → Category` is found.
+2. **ManagerCategory(AccountManager, Category)** is split off, keyed by `AccountManager`.
+3. **CustomerManager(CustomerID, AccountManager)** keeps the rest.
+
+The last step shows the badges: **Lossless ✓**, but **dependencies not preserved** — `CustomerID, Category → AccountManager` is lost.
+
+<StoreMap module={8} lesson={3} />
+
+</Screen>
+
+<Screen layer="visual" title="What 'lost' means" visual={<LostRuleDemo />}>
+
+Try it: give customer B1 a second manager, Anitha.
+
+- **CustomerManager** accepts the row: `(B1, Anitha)` is a new key.
+- **ManagerCategory** is unchanged: Anitha already handles Stationery.
+
+But join the tables back and B1 now has **two Stationery managers** — exactly what rule 1 forbids. No key in either table can catch it, because no table holds the three columns together.
+
+</Screen>
+
+<Screen layer="formal" title="The BCNF algorithm and its trade-off">
+
+**BCNF decomposition**, repeated until every table passes:
+
+1. Find a table with a non-trivial `X → Y` where `X` isn't a superkey of that table.
+2. Split it into `X ∪ (everything X decides in it)` and `the table minus what X decides`.
+
+Each split shares `X`, which is a key of the first part, so the result is always **lossless**.
+
+What it can't promise is <TermLink id="dependency-preservation">dependency preservation</TermLink>: a rule whose columns end up in different tables can no longer be checked by one table's key.
+
+| Goal                 | 3NF synthesis | BCNF decomposition |
+| -------------------- | ------------- | ------------------ |
+| Lossless             | always        | always             |
+| Every rule preserved | always        | not always         |
+| No repeated facts    | almost        | yes                |
+
+So designers choose:
+
+- **Stay in 3NF** and accept a small repeat (Kavya's category twice), keeping every rule enforceable by keys, or
+- **Go to BCNF** and enforce the lost rule another way — a trigger, a check in the application, or a unique index on a joined view.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="8.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Why is the BCNF split of AccountManagers lossless?",
+      options: [
+        {
+          text: "The shared column AccountManager is a key of ManagerCategory",
+          correct: true,
+          explanation: "Each CustomerManager row joins to exactly one ManagerCategory row.",
+        },
+        {
+          text: "Because no rule was lost",
+          correct: false,
+          explanation: "A rule was lost — but lossless is about rows, not rules.",
+        },
+        {
+          text: "Because both tables have two columns",
+          correct: false,
+          explanation: "Table size has nothing to do with it.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "BCNF split: X ∪ (what X decides), and the rest keeping X.",
+    "AccountManagers → ManagerCategory + CustomerManager: lossless.",
+    "But CustomerID, Category → AccountManager can't be checked in one table any more.",
+    "Trade-off: 3NF keeps every rule; BCNF removes every repeat. Pick per table.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking lossless means no rule was lost.",
+      fix: "Lossless is about rows after a join; preservation is about rules. They're separate checks.",
+    },
+    {
+      mistake: "Always going to BCNF.",
+      fix: "If the lost rule matters and can't be enforced elsewhere, 3NF may be the better design.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Most teams go as far as BCNF when nothing is lost, and stop at 3NF when a business rule would otherwise need a trigger. Either way, they write the decision down — exactly what this course's Decisions log does.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Student, course, instructor"
+  solution={<NormalizePlayer dataset="teaching" target="BCNF" />}
+>
+
+A college has `Teaching(Student, Course, Instructor)`:
+
+- each student takes a course from one instructor: `Student, Course → Instructor`,
+- each instructor teaches only one course: `Instructor → Course`.
+
+Is it in 3NF? In BCNF? Decompose it to BCNF and name the rule that is lost.
+
+</TryItElsewhere>
+
+<Quiz
+  id="8.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which tables does BCNF produce from AccountManagers?",
+      options: [
+        {
+          text: "ManagerCategory(AccountManager, Category) and CustomerManager(CustomerID, AccountManager)",
+          correct: true,
+          explanation: "Split on AccountManager → Category.",
+        },
+        {
+          text: "Customers and Categories",
+          correct: false,
+          explanation: "The split follows the violating rule.",
+        },
+        {
+          text: "It stays one table",
+          correct: false,
+          explanation: "That's the 3NF answer.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which rule is lost?",
+      options: [
+        {
+          text: "CustomerID, Category → AccountManager",
+          correct: true,
+          explanation: "Its three columns are no longer in one table.",
+        },
+        {
+          text: "AccountManager → Category",
+          correct: false,
+          explanation: "It's the key rule of ManagerCategory.",
+        },
+        { text: "None", correct: false, explanation: "Check the badge on the last step." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which design always keeps every rule and is lossless?",
+      options: [
+        { text: "3NF synthesis", correct: true, explanation: "BCNF can't always promise both." },
+        { text: "BCNF decomposition", correct: false, explanation: "It can lose rules, as here." },
+        { text: "Neither", correct: false, explanation: "3NF synthesis guarantees both." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

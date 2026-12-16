@@ -5,7 +5,17 @@ import { customerContacts } from "./store/customers";
 import { accountManagers } from "./store/accountManagers";
 import { customerPhones } from "./store/customerPhones";
 import { shipments } from "./store/shipments";
-import { abstractR, flightBookings, hospital, library, students } from "./elsewhere";
+import {
+  abstractR,
+  college,
+  employeeSkills,
+  flightBookings,
+  hospital,
+  library,
+  studentCourses,
+  students,
+  teaching,
+} from "./elsewhere";
 
 export const datasets = {
   ordersSheet: ordersUnnormalized,
@@ -19,6 +29,10 @@ export const datasets = {
   hospital,
   abstractR,
   flightBookings,
+  employeeSkills,
+  studentCourses,
+  college,
+  teaching,
 } satisfies Record<string, Relation>;
 
 export type DatasetName = keyof typeof datasets;

@@ -1,0 +1,176 @@
+<Screen layer="intuition" title="Only keys may decide">
+
+3NF says: a non-key column must not decide another **non-key** column. That leaves one gap — a non-key column deciding a **key** column is still allowed.
+
+Boyce–Codd Normal Form closes the gap with a simpler rule: **whatever decides something must be a key**. No exceptions.
+
+For most tables, 3NF and BCNF give the same answer. QuantixKart's four order tables are an example.
+
+</Screen>
+
+<Screen layer="visual" title="The store's tables, checked" visual={<SchemaNF dataset="orders1NF" target="3NF" />}>
+
+Each of the four tables reaches **BCNF**. In every table the only determinant is the table's key:
+
+- Customers: `CustomerID`
+- Orders: `OrderID`
+- Products: `ProductID`
+- OrderItems: `{OrderID, ProductID}`
+
+When every table has one key and every rule starts from it, 3NF and BCNF agree.
+
+</Screen>
+
+<Screen layer="formal" title="The BCNF rule">
+
+> A table is in <TermLink id="bcnf">Boyce–Codd Normal Form (BCNF)</TermLink> when, for **every non-trivial dependency `X → Y`** that holds, **X is a superkey**.
+
+Compare with 3NF:
+
+|      | X → A is allowed when…            |
+| ---- | --------------------------------- |
+| 3NF  | X is a superkey **or** A is prime |
+| BCNF | X is a superkey                   |
+
+BCNF drops the "or A is prime" escape. So every BCNF table is in 3NF, but a 3NF table can fail BCNF — when a non-key determinant decides a **prime** column.
+
+That can only happen when a table has **several overlapping candidate keys** (lesson 4.3).
+
+<NFLadder current="BCNF" reached="3NF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="8.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Couriers(CourierID, CourierName, CourierPhone) has one rule: CourierID → CourierName, CourierPhone. Is it in BCNF?",
+      options: [
+        {
+          text: "Yes — the only determinant, CourierID, is a key",
+          correct: true,
+          explanation: "Every non-trivial rule starts from a superkey.",
+        },
+        {
+          text: "No — CourierName repeats",
+          correct: false,
+          explanation: "Each courier's name is stored once in this table.",
+        },
+        {
+          text: "Only if CourierPhone is prime",
+          correct: false,
+          explanation: "BCNF doesn't care whether the right side is prime.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "A table is in 3NF. When can it still fail BCNF?",
+      options: [
+        {
+          text: "When a non-superkey decides a prime attribute",
+          correct: true,
+          explanation: "That's the case 3NF's escape lets through.",
+        },
+        {
+          text: "When it has a partial dependency",
+          correct: false,
+          explanation: "Then it wouldn't be in 2NF, let alone 3NF.",
+        },
+        {
+          text: "Never",
+          correct: false,
+          explanation: "The next lesson shows a QuantixKart table that does.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "BCNF: every non-trivial X → Y has X a superkey.",
+    "BCNF is 3NF without the 'or A is prime' escape.",
+    "BCNF ⇒ 3NF, but not the other way round.",
+    "They differ only with overlapping candidate keys; QuantixKart's four order tables are in BCNF.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Checking only the dependencies as written.",
+      fix: "BCNF is about every dependency that holds — use closure for the implied ones.",
+    },
+    {
+      mistake: "Thinking BCNF is a different idea from 3NF.",
+      fix: "It's the same idea with one exception removed.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+In everyday schema reviews people say "3NF" but usually mean BCNF: each table about one thing, every determinant a key. The difference matters only for the overlapping-key cases in the next lesson.
+
+</InIndustry>
+
+<Quiz
+  id="8.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does BCNF require of every non-trivial X → Y?",
+      options: [
+        { text: "X is a superkey", correct: true, explanation: "No exceptions." },
+        { text: "Y is prime", correct: false, explanation: "That's the 3NF escape BCNF removes." },
+        { text: "X is a single column", correct: false, explanation: "X can have any size." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Is every BCNF table in 3NF?",
+      options: [
+        { text: "Yes", correct: true, explanation: "X a superkey satisfies the 3NF rule too." },
+        { text: "No", correct: false, explanation: "BCNF is stricter than 3NF." },
+        {
+          text: "Only with one candidate key",
+          correct: false,
+          explanation: "It's true for any table.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which kind of table can be in 3NF but not BCNF?",
+      options: [
+        {
+          text: "One with several overlapping candidate keys",
+          correct: true,
+          explanation: "Only then can a non-key decide a prime attribute.",
+        },
+        {
+          text: "One whose candidate keys are all single columns",
+          correct: false,
+          explanation: "Then 3NF and BCNF agree.",
+        },
+        {
+          text: "One with a list in a cell",
+          correct: false,
+          explanation: "That's not even 1NF.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

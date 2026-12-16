@@ -144,7 +144,8 @@ export function detectAnomalies(
     }
 
     // Insertion: to store this fact alone, the rest of the primary key would have to be empty.
-    const missing = primaryKey.filter((a) => !fd.lhs.includes(a));
+    // Columns the fact itself supplies (its left and right side) are not missing.
+    const missing = primaryKey.filter((a) => !fd.lhs.includes(a) && !fd.rhs.includes(a));
     if (missing.length > 0) {
       const ins: InsertionAnomaly = {
         fd,

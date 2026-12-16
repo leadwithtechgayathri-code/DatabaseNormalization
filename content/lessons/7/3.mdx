@@ -1,0 +1,221 @@
+<Screen layer="intuition" title="Building tables from the rules">
+
+So far you fixed tables by finding a problem and splitting it off. There's a second way: **start from the rules** and build one table per rule.
+
+QuantixKart's shipments sheet repeats the courier's name and phone on every shipment, and the city and state for every pincode. The rules say what belongs together:
+
+- a shipment decides its order, courier, pincode and date,
+- a courier decides its name and phone,
+- a pincode decides its city and state.
+
+Three rules, three tables. That's <TermLink id="3nf-synthesis">3NF synthesis</TermLink>.
+
+</Screen>
+
+<Screen layer="visual" title="Step 1: a minimal cover" visual={<MinimalCoverPlayer fds={"ShipmentID -> OrderID, CourierID, Pincode, ShippedDate\nCourierID -> CourierName, CourierPhone\nPincode -> City, State"} />}>
+
+Synthesis starts from a <TermLink id="minimal-cover">minimal cover</TermLink> (lesson 3.5), so no rule is redundant and no left side has spare columns.
+
+The shipments rules are already minimal: the player splits them into single right sides, finds nothing to remove, and groups them back by left side.
+
+If the rules had duplicates or extra columns, this step would remove them — otherwise you would get extra or oversized tables.
+
+</Screen>
+
+<Screen layer="visual" title="Steps 2–4: build, check the key, tidy" visual={<NormalizePlayer dataset="shipments" target="3NF" />}>
+
+Step through:
+
+1. **One table per left side**: Shipments, Couriers, Pincodes — each keyed by its left side.
+2. **Key check**: Shipments contains the sheet's key `ShipmentID`, so the tables join back losslessly. No extra table needed.
+3. **Tidy**: no table sits entirely inside another, so nothing is dropped.
+
+The result keeps every rule and is lossless — synthesis guarantees both.
+
+<StoreMap module={7} lesson={3} />
+
+</Screen>
+
+<Screen layer="formal" title="The 3NF synthesis algorithm">
+
+Given a table `R` and its rules `F`:
+
+1. Find a minimal cover of `F`, and group the rules by left side: `X → Y`.
+2. For each group, create a table with columns `X ∪ Y`, keyed by `X`.
+3. If no table contains a whole candidate key of `R`, add a table with just a candidate key.
+4. Drop any table whose columns all sit inside another table.
+
+Guarantees:
+
+- every table is in **3NF**,
+- the split is **lossless** (step 3 makes sure of that), and
+- every rule is **preserved** — each rule lives inside one table (step 2).
+
+You'll see in Module 8 that BCNF can't always promise the last one.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="7.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "R(A, B, C, D) has rules A → B and C → D. Its key is {A, C}. What does synthesis produce?",
+      options: [
+        {
+          text: "(A, B), (C, D) and a key table (A, C)",
+          correct: true,
+          explanation: "Neither rule's table contains {A, C}, so step 3 adds it.",
+        },
+        {
+          text: "(A, B) and (C, D)",
+          correct: false,
+          explanation: "Without a table holding the key, the join would pair every A with every C.",
+        },
+        {
+          text: "(A, B, C, D)",
+          correct: false,
+          explanation: "That's the original table, which breaks 2NF.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Why start from a minimal cover?",
+      options: [
+        {
+          text: "Redundant rules or extra left-side columns would create extra or wrong tables",
+          correct: true,
+          explanation: "Each group becomes a table, so the groups must be clean.",
+        },
+        {
+          text: "It finds the candidate keys",
+          correct: false,
+          explanation: "Closure finds keys; the cover cleans the rules.",
+        },
+        {
+          text: "It's optional decoration",
+          correct: false,
+          explanation: "Skipping it can produce a design that isn't in 3NF.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "3NF synthesis: minimal cover → one table per left side → add a key table if needed → drop contained tables.",
+    "Shipments → Shipments, Couriers, Pincodes.",
+    "Synthesis is always lossless and keeps every rule.",
+    "It's the reliable way to reach 3NF from a list of rules.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Skipping the key check (step 3).",
+      fix: "Without a table holding a candidate key, joining the tables can invent rows.",
+    },
+    {
+      mistake: "Running synthesis on rules that aren't minimal.",
+      fix: "Compute the minimal cover first.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Designers rarely run the algorithm by hand, but they think in exactly this way: list the business rules ("a courier has one phone"), give each subject its own table, then make sure something ties the whole record together.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Students and departments"
+  solution={<NormalizePlayer dataset="college" target="3NF" />}
+>
+
+A college has `Students(StudentID, StudentName, DeptID, DeptName, DeptHead)` with:
+
+- `StudentID → StudentName, DeptID`
+- `DeptID → DeptName, DeptHead`
+
+Use 3NF synthesis to design the tables. Which table holds the key?
+
+</TryItElsewhere>
+
+<Quiz
+  id="7.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does 3NF synthesis create for each group X → Y of the minimal cover?",
+      options: [
+        {
+          text: "A table with columns X ∪ Y, keyed by X",
+          correct: true,
+          explanation: "One table per left side.",
+        },
+        {
+          text: "A table with only Y",
+          correct: false,
+          explanation: "X is needed as the key and the link.",
+        },
+        { text: "A view", correct: false, explanation: "Synthesis designs tables." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which property can 3NF synthesis always guarantee, together with losslessness?",
+      options: [
+        {
+          text: "Every rule is preserved",
+          correct: true,
+          explanation: "Each rule's columns live in one table.",
+        },
+        {
+          text: "Every table is in 4NF",
+          correct: false,
+          explanation: "4NF needs multivalued dependencies (Module 10).",
+        },
+        {
+          text: "Fewer tables than any other design",
+          correct: false,
+          explanation: "It doesn't promise the fewest tables.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "In the shipments design, why is no key table added?",
+      options: [
+        {
+          text: "Shipments already contains the key ShipmentID",
+          correct: true,
+          explanation: "Step 3 is only needed when no table holds a candidate key.",
+        },
+        {
+          text: "Shipments has no key",
+          correct: false,
+          explanation: "Its key is ShipmentID.",
+        },
+        {
+          text: "Key tables are only for BCNF",
+          correct: false,
+          explanation: "The key check is part of 3NF synthesis.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

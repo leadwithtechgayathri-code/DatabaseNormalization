@@ -1,0 +1,175 @@
+<Screen layer="intuition" title="No halves, no problem">
+
+A partial dependency needs a key with **parts**. If the key is a single column, there is no "half the key" for a fact to lean on.
+
+QuantixKart's shipments sheet is keyed by `ShipmentID` alone. Every fact in a row — courier, pincode, date — can only depend on the whole key, because the key has nothing smaller inside it.
+
+So the shipments sheet is automatically in 2NF. That doesn't mean it is tidy.
+
+</Screen>
+
+<Screen layer="visual" title="Shipments: 2NF for free" visual={<NFCheck dataset="shipments" fixLevels={[]} />}>
+
+The detector puts the shipments sheet at **2NF, not 3NF**.
+
+2NF passes with nothing to fix. But two **transitive** problems remain:
+
+- `CourierID → CourierName, CourierPhone`
+- `Pincode → City, State`
+
+Those are facts about the courier and the pincode, repeated on every shipment. 2NF can't see them; 3NF (next module) can.
+
+</Screen>
+
+<Screen layer="visual" title="Several single-column keys" visual={<NFCheck dataset="customers" fixLevels={[]} />}>
+
+The customers table has three candidate keys — `CustomerID`, `Email` and `Phone` — each a single column.
+
+With only one-column keys there are no proper parts, so 2NF holds automatically. This table goes all the way to BCNF.
+
+</Screen>
+
+<Screen layer="formal" title="When 2NF can fail">
+
+> If **every candidate key has a single attribute**, a table in 1NF is already in 2NF.
+
+Why: a partial dependency needs a proper subset of a key that is not empty. A one-attribute key has none.
+
+Two cautions:
+
+- It's **every** candidate key, not just the primary key. A table with one single-column key and one composite key can still break 2NF on the composite one.
+- A composite key doesn't guarantee a problem. In `AccountManagers` (lesson 4.3) both keys are composite, but every column is prime, so there are no non-prime attributes to break 2NF.
+
+<NFLadder current="2NF" reached="1NF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="6.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "A Couriers(CourierID, CourierName, CourierPhone) table has the key {CourierID}. Can it break 2NF?",
+      options: [
+        {
+          text: "No — its only key has one column",
+          correct: true,
+          explanation: "No proper part of the key exists.",
+        },
+        {
+          text: "Yes, if CourierName is repeated",
+          correct: false,
+          explanation: "Repetition alone isn't a partial dependency.",
+        },
+        {
+          text: "Only if CourierPhone is non-prime",
+          correct: false,
+          explanation: "Non-prime columns still can't depend on a part of a one-column key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Partial dependencies need a composite candidate key.",
+    "1NF with only single-column candidate keys means 2NF automatically.",
+    "Passing 2NF doesn't mean tidy: shipments still has transitive dependencies.",
+    "A composite key with no non-prime columns (AccountManagers) also passes 2NF.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Adding a surrogate ID column to 'fix' 2NF.",
+      fix: "An extra ID makes the table pass 2NF on paper, but the repeated facts are still there — they show up as 3NF problems.",
+    },
+    {
+      mistake: "Checking only the primary key.",
+      fix: "2NF is about every candidate key.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Most production tables have a single-column surrogate key (an auto-increment `id`), so 2NF problems are rare there — but the same repetition then appears as transitive dependencies, which is why reviewers usually think in terms of 3NF/BCNF directly.
+
+</InIndustry>
+
+<Quiz
+  id="6.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why is the shipments sheet in 2NF?",
+      options: [
+        {
+          text: "Its only candidate key is the single column ShipmentID",
+          correct: true,
+          explanation: "No part of the key can decide anything on its own.",
+        },
+        {
+          text: "It has no repeated values",
+          correct: false,
+          explanation: "Courier and city details repeat a lot.",
+        },
+        {
+          text: "It has no dependencies",
+          correct: false,
+          explanation: "It has three groups of them.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which normal form does the shipments sheet fail first?",
+      options: [
+        {
+          text: "3NF",
+          correct: true,
+          explanation: "CourierID and Pincode are non-key determinants.",
+        },
+        {
+          text: "2NF",
+          correct: false,
+          explanation: "A one-column key can't have partial dependencies.",
+        },
+        { text: "1NF", correct: false, explanation: "Every cell holds one value." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "AccountManagers has two composite keys. Why is it still in 2NF?",
+      options: [
+        {
+          text: "Every attribute is prime, so there's no non-prime attribute to depend on part of a key",
+          correct: true,
+          explanation: "2NF only restricts non-prime attributes.",
+        },
+        {
+          text: "Because composite keys are allowed in 2NF",
+          correct: false,
+          explanation: "True, but that's not the reason it passes.",
+        },
+        {
+          text: "It isn't in 2NF",
+          correct: false,
+          explanation: "Check it in the detector — it reaches 3NF.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

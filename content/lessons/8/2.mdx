@@ -1,0 +1,168 @@
+<Screen layer="intuition" title="The account managers, again">
+
+Back to QuantixKart's B2B rules from lesson 4.3:
+
+1. A business customer has **one** account manager per category.
+2. Each account manager handles **only one** category.
+
+`AccountManagers(CustomerID, Category, AccountManager)` has two candidate keys, `{CustomerID, Category}` and `{CustomerID, AccountManager}`, so every column is prime.
+
+Rule 2 says `AccountManager → Category`. But an account manager isn't a key — Kavya looks after several customers. So Kavya's category is written once **per customer she manages**.
+
+</Screen>
+
+<Screen layer="visual" title="3NF, not BCNF" visual={<NFCheck dataset="accountManagers" fixLevels={[]} />}>
+
+The detector puts the table at **3NF, not BCNF**.
+
+The problem: `AccountManager → Category`. `{AccountManager}` isn't a superkey, yet it decides `Category`.
+
+- **3NF** lets it through, because `Category` is prime (it's in the key `{CustomerID, Category}`).
+- **BCNF** doesn't: every determinant must be a superkey.
+
+</Screen>
+
+<Screen layer="visual" title="The anomalies BCNF is about" visual={<DatasetAnomalies dataset="accountManagers" />}>
+
+Try the simulator on this "tidy" 3NF table:
+
+- **Update**: Kavya's category is stored twice. Move her to Electronics in one row only, and the table says she handles two categories — breaking rule 2.
+- **Insert**: a new manager with a category but no customers yet can't be stored, because `CustomerID` is part of the key.
+- **Delete**: removing Anitha's only customer also deletes the fact that Anitha handles Stationery.
+
+These are the same three anomalies as Module 0 — just smaller. 3NF left them because the repeated column is prime.
+
+</Screen>
+
+<Screen layer="formal" title="Why 3NF missed it">
+
+| Rule                            | `AccountManager → Category` |
+| ------------------------------- | --------------------------- |
+| Is `AccountManager` a superkey? | No                          |
+| Is `Category` prime?            | Yes                         |
+| 3NF (superkey **or** prime)     | ✓ allowed                   |
+| BCNF (superkey)                 | ✗ violation                 |
+
+The pattern to look for: **two overlapping candidate keys**, and a column in one key deciding a column in the other. Here `AccountManager` (in key `{CustomerID, AccountManager}`) decides `Category` (in key `{CustomerID, Category}`).
+
+<NFLadder current="BCNF" reached="3NF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="8.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "If each account manager could handle several categories, would AccountManagers break BCNF?",
+      options: [
+        {
+          text: "No — AccountManager → Category would no longer hold",
+          correct: true,
+          explanation: "The only determinant left would be the key {CustomerID, Category}.",
+        },
+        {
+          text: "Yes — it has a composite key",
+          correct: false,
+          explanation: "Composite keys are fine in BCNF.",
+        },
+        {
+          text: "Yes — AccountManager repeats",
+          correct: false,
+          explanation: "Repetition without a dependency isn't a violation.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "AccountManagers is in 3NF but not BCNF.",
+    "AccountManager → Category: the determinant isn't a key, but Category is prime.",
+    "3NF allows it; BCNF doesn't.",
+    "The update, insertion and deletion anomalies are back, on a small scale.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Assuming a 3NF table has no anomalies.",
+      fix: "With overlapping keys, a 3NF table can still repeat a fact.",
+    },
+    {
+      mistake: "Calling AccountManager → Category transitive.",
+      fix: "Transitive dependencies end in a non-prime column; Category is prime.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Overlapping keys turn up in assignment tables: rooms and time slots, delivery zones and drivers, territories and sales reps. That's where reviewers check BCNF explicitly.
+
+</InIndustry>
+
+<Quiz
+  id="8.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which dependency stops AccountManagers being in BCNF?",
+      options: [
+        {
+          text: "AccountManager → Category",
+          correct: true,
+          explanation: "AccountManager isn't a superkey.",
+        },
+        {
+          text: "CustomerID, Category → AccountManager",
+          correct: false,
+          explanation: "{CustomerID, Category} is a key.",
+        },
+        { text: "None — it's in BCNF", correct: false, explanation: "Check the detector." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why does 3NF allow AccountManager → Category?",
+      options: [
+        {
+          text: "Category is prime",
+          correct: true,
+          explanation: "3NF's escape: the right side is in a candidate key.",
+        },
+        {
+          text: "AccountManager is a key",
+          correct: false,
+          explanation: "It isn't — Kavya manages several customers.",
+        },
+        {
+          text: "It's trivial",
+          correct: false,
+          explanation: "Category isn't part of AccountManager.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "How many times is Kavya's category stored?",
+      options: [
+        { text: "Twice — once per customer she manages", correct: true, explanation: "B1 and B3." },
+        { text: "Once", correct: false, explanation: "That's what BCNF will achieve." },
+        { text: "Never", correct: false, explanation: "It's in each of her rows." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

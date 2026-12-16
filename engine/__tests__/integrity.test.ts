@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findOrphans, projectRows, referencingRows } from "../integrity";
+import { findOrphans, naturalJoin, projectRows, referencingRows } from "../integrity";
+import { stageForModule } from "@/datasets/store/storeMap";
 import { isFullDependency } from "../normalForms";
 import { orders1NF } from "@/datasets/store/orders";
 import { fds } from "./helpers";
@@ -50,5 +51,37 @@ describe("isFullDependency", () => {
     expect(isFullDependency({ lhs: ["A"], rhs: ["B"] }, fds("A -> B")).reason).toMatch(
       /automatically full/,
     );
+  });
+});
+
+describe("naturalJoin", () => {
+  it("combines rows that agree on shared columns", () => {
+    const left = [
+      { C: "B1", M: "Kavya" },
+      { C: "B2", M: "Anitha" },
+    ];
+    const right = [
+      { M: "Kavya", Cat: "Stationery" },
+      { M: "Anitha", Cat: "Stationery" },
+    ];
+    expect(naturalJoin(left, right)).toEqual([
+      { C: "B1", M: "Kavya", Cat: "Stationery" },
+      { C: "B2", M: "Anitha", Cat: "Stationery" },
+    ]);
+  });
+
+  it("with no shared columns gives every pair, and empty input gives nothing", () => {
+    expect(naturalJoin([{ A: 1 }, { A: 2 }], [{ B: 1 }, { B: 2 }])).toHaveLength(4);
+    expect(naturalJoin([], [{ B: 1 }])).toEqual([]);
+  });
+});
+
+describe("store map stages", () => {
+  it("grows within a module: 7.1 has four tables, 7.3 adds shipments", () => {
+    expect(stageForModule(7, 1).id).toBe("3nf");
+    expect(stageForModule(7, 3).id).toBe("shipments");
+    expect(stageForModule(8, 2).id).toBe("shipments");
+    expect(stageForModule(8, 3).id).toBe("b2b");
+    expect(stageForModule(12).id).toBe("b2b");
   });
 });

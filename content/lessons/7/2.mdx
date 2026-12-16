@@ -1,0 +1,142 @@
+<Screen layer="intuition" title="Customers get their own table">
+
+The fix is the same idea as 2NF: facts that depend on `CustomerID` go into a table keyed by `CustomerID`.
+
+`Customers(CustomerID, CustomerName, CustomerCity)` stores each customer once. `Orders` keeps `CustomerID` as a foreign key, so every order still knows whose it is.
+
+That gives QuantixKart four tables. Let's build them all at once from the 1NF sheet.
+
+</Screen>
+
+<Screen layer="visual" title="From one sheet to four tables" visual={<NormalizePlayer dataset="orders1NF" target="3NF" />}>
+
+This player builds the 3NF design straight from the store's rules. Each rule's left side becomes a table:
+
+- `OrderID → OrderDate, CustomerID` → **Orders**
+- `CustomerID → CustomerName, CustomerCity` → **Customers**
+- `ProductID → ProductName, Category, UnitPrice` → **Products**
+- `OrderID, ProductID → Qty` → **OrderItems**
+
+The last step shows the links and the badges: lossless, and every rule preserved. (You'll learn this algorithm properly in the next lesson.)
+
+</Screen>
+
+<Screen layer="visual" title="Every table, checked" visual={<SchemaNF dataset="orders1NF" target="3NF" />}>
+
+All four tables reach **BCNF** — beyond 3NF. In each one, the only thing that decides other columns is the table's key.
+
+</Screen>
+
+<Screen layer="visual" title="All three anomalies gone" visual={<SchemaAnomalies dataset="orders1NF" target="3NF" />}>
+
+Re-run the simulator on any table. Each one shows green:
+
+- **Insert**: a new customer or product needs no order.
+- **Update**: Priya's city and the Notebook's price are each stored once.
+- **Delete**: deleting Rahul's only order removes a row from Orders and OrderItems, but Rahul stays in Customers.
+
+This is the design Module 0 promised: each fact stored once.
+
+<StoreMap module={7} lesson={2} />
+
+</Screen>
+
+<Screen layer="formal" title="Why it worked">
+
+Each table now has a single subject:
+
+| Table      | Subject                  | Key                    |
+| ---------- | ------------------------ | ---------------------- |
+| Customers  | a customer               | `CustomerID`           |
+| Orders     | an order                 | `OrderID`              |
+| Products   | a product                | `ProductID`            |
+| OrderItems | one product in one order | `{OrderID, ProductID}` |
+
+Every non-key column depends on its table's key, the whole key, and nothing but the key. Foreign keys (`Orders.CustomerID`, `OrderItems.OrderID`, `OrderItems.ProductID`) join them back.
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "3NF fix: move what CustomerID decides into Customers.",
+    "Final design: Customers, Orders, Products, OrderItems.",
+    "All four tables reach BCNF; all three anomalies are gone.",
+    "The split is lossless and keeps every rule.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Removing CustomerID from Orders when Customers is created.",
+      fix: "Orders needs CustomerID as a foreign key, or you can't tell whose order it is.",
+    },
+    {
+      mistake: "Worrying that four tables will make the store slow.",
+      fix: "Joins on keys are fast; Module 11 covers when to deliberately denormalize.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+3NF (often reaching BCNF, as here) is the usual target for the database behind a live application — the system that takes orders and payments.
+
+</InIndustry>
+
+<Quiz
+  id="7.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does deleting Rahul's only order do in the 3NF design?",
+      options: [
+        {
+          text: "Removes the order, but Rahul stays in Customers",
+          correct: true,
+          explanation: "Customer facts no longer live in Orders.",
+        },
+        {
+          text: "Also deletes Rahul",
+          correct: false,
+          explanation: "That was the deletion anomaly; it's gone.",
+        },
+        {
+          text: "It's not allowed",
+          correct: false,
+          explanation: "Deleting an order is fine.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which column links Orders to Customers?",
+      options: [
+        { text: "Orders.CustomerID", correct: true, explanation: "A foreign key to Customers." },
+        { text: "Customers.OrderID", correct: false, explanation: "Customers has no OrderID." },
+        {
+          text: "OrderItems.CustomerID",
+          correct: false,
+          explanation: "OrderItems has no CustomerID.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "How many times is Priya's city stored in the 3NF design?",
+      options: [
+        { text: "Once", correct: true, explanation: "In her Customers row." },
+        { text: "Once per order", correct: false, explanation: "That was before 3NF." },
+        {
+          text: "Once per product ordered",
+          correct: false,
+          explanation: "That was the 1NF sheet.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

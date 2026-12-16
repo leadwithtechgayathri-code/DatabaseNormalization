@@ -1,0 +1,177 @@
+<Screen layer="intuition" title="Give each half its own table">
+
+If product facts depend only on `ProductID`, store them in a table keyed by `ProductID` — once per product. If order facts depend only on `OrderID`, store them in a table keyed by `OrderID` — once per order.
+
+What's left is the one fact that needs both: `Qty`, in a table keyed by `{OrderID, ProductID}`.
+
+That's the whole 2NF method: for each part of the key that decides something, move those facts out to a table of their own.
+
+</Screen>
+
+<Screen layer="visual" title="Watch the sheet split" visual={<NormalizePlayer dataset="orders1NF" target="2NF" />}>
+
+Step through the split:
+
+1. `ProductID → ProductName, Category, UnitPrice` — the product columns slide into **Products**.
+2. `OrderID → OrderDate, CustomerID, …` — the order columns slide into **Orders**.
+3. What remains, `OrderID, ProductID, Qty`, becomes **OrderItems**.
+
+The last step adds the links: `OrderItems.OrderID` and `OrderItems.ProductID` are foreign keys. The badges show the split is **lossless** and keeps every rule.
+
+</Screen>
+
+<Screen layer="formal" title="Decomposition">
+
+Splitting a table into smaller ones is a <TermLink id="decomposition">decomposition</TermLink>. Every original column is in at least one new table, and each new table holds the distinct rows of its columns.
+
+A good decomposition is <TermLink id="lossless-join">lossless</TermLink>: joining the tables back on their shared columns gives exactly the original rows — no row lost, no fake row invented. (Module 9 shows how to test this, and what goes wrong when it fails.)
+
+The 2NF method:
+
+1. For each proper part `X` of a candidate key that decides some non-prime columns, create a table `X ∪ (what X decides)`, keyed by `X`.
+2. Remove those non-prime columns from the original table.
+3. The rest keeps the full key.
+
+Each new table's key is a column that the remaining table still has — that's the foreign key that joins them back.
+
+</Screen>
+
+<Screen layer="visual" title="Where each table stands" visual={<SchemaNF dataset="orders1NF" target="2NF" />}>
+
+Check each new table:
+
+- **Products** and **OrderItems** reach BCNF — nothing left to fix.
+- **Orders** is only in 2NF: `CustomerID → CustomerName, CustomerCity` is still a transitive dependency.
+
+2NF moved the order facts out, but the customer facts came along with them.
+
+</Screen>
+
+<Screen layer="visual" title="Anomalies: fixed and remaining" visual={<SchemaAnomalies dataset="orders1NF" target="2NF" />}>
+
+Re-run the simulator on each table:
+
+- **Products**: the Phone Stand can be added with no order, and the Notebook's price is stored once. Two anomalies fixed.
+- **Orders**: Priya's name and city are still stored once per order, and deleting Meera's or Rahul's only order still deletes the customer.
+
+Pick a table to try it. The customer anomalies are next module's job.
+
+<StoreMap module={6} />
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "2NF fix: move what each part of the key decides into its own table.",
+    "Orders sheet → Orders, Products, OrderItems, joined by foreign keys.",
+    "The split is lossless and keeps every rule.",
+    "Product anomalies are gone; customer facts still repeat inside Orders.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Dropping OrderID or ProductID from OrderItems.",
+      fix: "They are the key and the links back to Orders and Products.",
+    },
+    {
+      mistake: "Expecting 2NF to fix every anomaly.",
+      fix: "Transitive dependencies survive 2NF; 3NF removes them.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+`orders`, `products` and `order_items` (or `order_lines`) is the standard e-commerce core schema — you'll find it in Shopify, Magento and most hand-built stores.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Course enrolments"
+  solution={<NormalizePlayer dataset="studentCourses" target="2NF" />}
+>
+
+A college keeps `Enrolments(StudentID, CourseID, StudentName, CourseTitle, Credits, Grade)` with the rules:
+
+- `StudentID → StudentName`
+- `CourseID → CourseTitle, Credits`
+- `StudentID, CourseID → Grade`
+
+Find the partial dependencies and decompose to 2NF. Which table keeps the full key?
+
+</TryItElsewhere>
+
+<Quiz
+  id="6.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which tables does the 2NF split produce?",
+      options: [
+        {
+          text: "Orders, Products, OrderItems",
+          correct: true,
+          explanation: "One per part of the key, plus the rest with the full key.",
+        },
+        {
+          text: "Orders, Customers, Products, OrderItems",
+          correct: false,
+          explanation: "Customers comes in 3NF.",
+        },
+        {
+          text: "Products and OrderItems only",
+          correct: false,
+          explanation: "OrderID's facts need a table too.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which anomaly is still present after 2NF?",
+      options: [
+        {
+          text: "Deleting a customer's only order deletes the customer",
+          correct: true,
+          explanation: "Customer details still live in Orders.",
+        },
+        {
+          text: "Adding a product needs an order",
+          correct: false,
+          explanation: "Products is its own table now.",
+        },
+        {
+          text: "A product's price is stored in many rows",
+          correct: false,
+          explanation: "Each product's price is stored once in Products.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What does 'lossless' mean for this split?",
+      options: [
+        {
+          text: "Joining the three tables gives back exactly the original 12 rows",
+          correct: true,
+          explanation: "No row lost, no fake row added.",
+        },
+        {
+          text: "No column was deleted",
+          correct: false,
+          explanation: "That's needed too, but lossless is about rows after a join.",
+        },
+        {
+          text: "Every table is in BCNF",
+          correct: false,
+          explanation: "Orders isn't, yet the split is lossless.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

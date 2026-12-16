@@ -222,7 +222,6 @@ export function ClosureToolkit({ dataset }: { dataset: DatasetName }) {
 export function MinimalCoverPlayer({ fds: initial }: { fds: string }) {
   const [text, setText] = useState(initial);
   const p = parseFDs(text);
-  const trace = useMemo(() => (p.ok ? minimalCover(p.fds) : null), [text]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="space-y-3">
       <label htmlFor="mc-in" className="text-sm font-semibold">
@@ -240,43 +239,48 @@ export function MinimalCoverPlayer({ fds: initial }: { fds: string }) {
           {p.error.message}
         </Callout>
       )}
-      {trace && (
-        <StepPlayer
-          key={text}
-          label="Minimal cover"
-          steps={trace.steps}
-          render={(step, i) => {
-            // Show the FD set as it stands after this step (latest snapshot at or before it).
-            const snap = [...trace.steps.slice(0, i + 1)]
-              .reverse()
-              .find((s) => (s.snapshot as { fds?: FD[] } | undefined)?.fds);
-            const fds = ((snap?.snapshot as { fds: FD[] } | undefined)?.fds ?? []) as FD[];
-            const removed = step.highlight?.tone === "violation";
-            return (
-              <div>
-                <p className="mb-2 text-sm font-semibold">
-                  {i === trace.steps.length - 1 ? "Result (grouped)" : "Working set"}
-                </p>
-                <ul className="space-y-1">
-                  {(i === trace.steps.length - 1 ? combineByLhs(fds) : fds).map((f) => (
-                    <li
-                      key={fmtFD(f)}
-                      className="rounded border border-border px-2 py-1 font-mono text-sm"
-                    >
-                      {fmtFD(f)}
-                    </li>
-                  ))}
-                </ul>
-                {removed && (
-                  <p className="mt-2 text-sm text-violation-text">
-                    This step removes something — see the caption below.
-                  </p>
-                )}
-              </div>
-            );
-          }}
-        />
-      )}
+      {p.ok && <MinimalCoverSteps key={text} fds={p.fds} />}
     </div>
+  );
+}
+
+/** Step player for the minimal cover of a set of FDs (also used by the Playground). */
+export function MinimalCoverSteps({ fds: input }: { fds: FD[] }) {
+  const trace = useMemo(() => minimalCover(input), [input]);
+  return (
+    <StepPlayer
+      label="Minimal cover"
+      steps={trace.steps}
+      render={(step, i) => {
+        // Show the FD set as it stands after this step (latest snapshot at or before it).
+        const snap = [...trace.steps.slice(0, i + 1)]
+          .reverse()
+          .find((s) => (s.snapshot as { fds?: FD[] } | undefined)?.fds);
+        const fds = ((snap?.snapshot as { fds: FD[] } | undefined)?.fds ?? []) as FD[];
+        const removed = step.highlight?.tone === "violation";
+        return (
+          <div>
+            <p className="mb-2 text-sm font-semibold">
+              {i === trace.steps.length - 1 ? "Result (grouped)" : "Working set"}
+            </p>
+            <ul className="space-y-1">
+              {(i === trace.steps.length - 1 ? combineByLhs(fds) : fds).map((f) => (
+                <li
+                  key={fmtFD(f)}
+                  className="rounded border border-border px-2 py-1 font-mono text-sm"
+                >
+                  {fmtFD(f)}
+                </li>
+              ))}
+            </ul>
+            {removed && (
+              <p className="mt-2 text-sm text-violation-text">
+                This step removes something — see the caption below.
+              </p>
+            )}
+          </div>
+        );
+      }}
+    />
   );
 }

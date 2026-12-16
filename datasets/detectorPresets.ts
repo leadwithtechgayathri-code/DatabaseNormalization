@@ -10,7 +10,17 @@ import { customerPhones, expandAddress } from "./store/customerPhones";
 import { customerContacts } from "./store/customers";
 import { shipments } from "./store/shipments";
 import { accountManagers } from "./store/accountManagers";
-import { abstractR, flightBookings, hospital, library, students } from "./elsewhere";
+import {
+  abstractR,
+  college,
+  employeeSkills,
+  flightBookings,
+  hospital,
+  library,
+  studentCourses,
+  students,
+  teaching,
+} from "./elsewhere";
 
 export interface DetectorPreset {
   id: string;
@@ -83,6 +93,34 @@ export const detectorPresets: DetectorPreset[] = [
   },
   { id: "abstractR", label: "R(A, B, C, D, E)", group: "elsewhere", relation: abstractR },
   { id: "flightBookings", label: "Flight bookings", group: "elsewhere", relation: flightBookings },
+  {
+    id: "employeeSkills",
+    label: "Employee skills sheet",
+    group: "elsewhere",
+    relation: employeeSkills,
+    to1NF: { mode: "separate" },
+  },
+  {
+    id: "studentCourses",
+    label: "Course enrolments",
+    group: "elsewhere",
+    relation: studentCourses,
+    naming: { names: { "StudentID, CourseID": "Enrolments" }, remainderName: "Enrolments" },
+  },
+  {
+    id: "college",
+    label: "Students and departments",
+    group: "elsewhere",
+    relation: college,
+    naming: { names: { StudentID: "Students", DeptID: "Departments" }, remainderName: "Students" },
+  },
+  {
+    id: "teaching",
+    label: "Student, course, instructor",
+    group: "elsewhere",
+    relation: teaching,
+    naming: { names: { Instructor: "InstructorCourse" }, remainderName: "StudentInstructor" },
+  },
 ];
 
 export const presetById = new Map(detectorPresets.map((p) => [p.id, p]));

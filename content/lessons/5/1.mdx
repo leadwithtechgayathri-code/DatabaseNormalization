@@ -1,0 +1,202 @@
+<Screen layer="intuition" title="Two messy sheets">
+
+QuantixKart's old spreadsheet system exported two sheets that look harmless but are hard to use.
+
+- In the **orders export**, one cell holds a whole shopping list: _"P1 Pen ×2, P2 Notebook ×1"_. Try asking "how many notebooks did we sell?" — you would have to read inside every cell.
+- In the **customer contact sheet**, phones live in two columns, `Phone1` and `Phone2`. A customer with three phones doesn't fit, and a search for one number has to look in both columns.
+
+Both problems break the same rule: **one value per cell, one column per kind of fact**.
+
+</Screen>
+
+<Screen layer="visual" title="What the checker finds" visual={<NFCheck dataset="ordersSheet" fixLevels={[]} />}>
+
+Here is the orders export in the NF detector. The ladder shows a warning on **1NF** — the very first step.
+
+The detector names the problem: `Products` holds a list in 5 rows.
+
+It also lists a problem with `CustomerID → CustomerName, CustomerCity`. Ignore that one for now; it belongs to 3NF, two modules from here. A table has to pass 1NF before the later rules are worth checking.
+
+</Screen>
+
+<Screen layer="visual" title="The contact sheet has two problems" visual={<NFCheck dataset="customerPhones" fixLevels={[]} />}>
+
+The contact sheet breaks 1NF twice:
+
+- `Addresses` packs several addresses into one cell, separated by `;`.
+- `Phone1, Phone2` is a <TermLink id="repeating-group">repeating group</TermLink>: the same kind of fact (a phone number) spread over numbered columns.
+
+A repeating group looks tidy — every cell holds one value — but it hides a list inside the column names. Adding a third phone would mean adding a column to the whole table.
+
+</Screen>
+
+<Screen layer="formal" title="The 1NF rule">
+
+A <TermLink id="normal-form">normal form</TermLink> is a level of tidiness. Each level removes one kind of repeated or hidden fact, and each includes the ones before it.
+
+> A table is in <TermLink id="first-normal-form">First Normal Form (1NF)</TermLink> when:
+>
+> 1. every cell holds a single, <TermLink id="atomic">atomic</TermLink> value (no lists),
+> 2. there are no repeating groups (no `Phone1, Phone2, Phone3`), and
+> 3. it has a key, so no two rows are identical.
+
+"Atomic" means atomic **for how the store uses it**. A date like `2026-01-05` is one value even though it has a year, month and day: QuantixKart never needs the parts separately. A list of products is not: the store needs each product on its own.
+
+<NFLadder current="1NF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="5.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "A Products table has columns Size1, Size2, Size3. Is it in 1NF?",
+      options: [
+        {
+          text: "No — Size1, Size2, Size3 are a repeating group",
+          correct: true,
+          explanation: "One kind of fact (a size) spread over numbered columns.",
+        },
+        {
+          text: "Yes — each cell holds one size",
+          correct: false,
+          explanation: "One value per cell isn't enough: numbered columns hide a list too.",
+        },
+        {
+          text: "Only if every product has exactly three sizes",
+          correct: false,
+          explanation:
+            "Even then the design caps sizes at three and needs a new column for a fourth.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "A cell holds the full name 'Priya Sharma'. Does that break 1NF?",
+      options: [
+        {
+          text: "Not unless the store needs the first and last names separately",
+          correct: true,
+          explanation: "Atomic means one value for how the data is used.",
+        },
+        {
+          text: "Yes — it has two words",
+          correct: false,
+          explanation: "Words don't make a list; a name is one value here.",
+        },
+        {
+          text: "Yes — names are never atomic",
+          correct: false,
+          explanation: "It depends on use. A store that sorts by surname might split it.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "1NF: one value per cell, no repeating groups, and a key.",
+    "A list in a cell (Products) and numbered columns (Phone1, Phone2) both hide a list.",
+    "Atomic means one value for how the business uses it.",
+    "A table must pass 1NF before 2NF, 3NF and BCNF are worth checking.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking Phone1/Phone2 is fine because each cell has one value.",
+      fix: "Numbered columns for one kind of fact are a repeating group — still not 1NF.",
+    },
+    {
+      mistake: "Splitting every value into the smallest pieces possible (year, month, day).",
+      fix: "Split only what the business needs to use separately.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Lists in cells still appear in exports, CSV files and "tags" columns. Modern databases can store arrays and JSON, which is useful, but teams that need to search, count or join on the items usually move them into their own table.
+
+</InIndustry>
+
+<Quiz
+  id="5.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which of these breaks 1NF?",
+      options: [
+        {
+          text: "A Products cell holding 'P1 Pen ×2, P2 Notebook ×1'",
+          correct: true,
+          explanation: "One cell holds a list of order items.",
+        },
+        {
+          text: "An OrderDate cell holding '2026-01-05'",
+          correct: false,
+          explanation: "A date is one value for the store.",
+        },
+        {
+          text: "A UnitPrice cell holding 60",
+          correct: false,
+          explanation: "One number, one value.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "What is a repeating group?",
+      options: [
+        {
+          text: "The same kind of fact spread over numbered columns",
+          correct: true,
+          explanation: "Like Phone1, Phone2.",
+        },
+        {
+          text: "Two rows that are identical",
+          correct: false,
+          explanation: "That's a duplicate row; a key prevents it.",
+        },
+        {
+          text: "A value that appears in many rows",
+          correct: false,
+          explanation: "That's repetition (redundancy), which 2NF and 3NF deal with.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Why does the detector not bother with 2NF and 3NF until 1NF passes?",
+      options: [
+        {
+          text: "The higher forms all assume one value per cell",
+          correct: true,
+          explanation: "Dependencies are about single values; a list cell has no single value.",
+        },
+        {
+          text: "Because 2NF and 3NF are optional",
+          correct: false,
+          explanation: "They're the next steps of the same ladder.",
+        },
+        {
+          text: "Because a table in UNF has no dependencies",
+          correct: false,
+          explanation: "It may have plenty — they just can't be checked cleanly yet.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

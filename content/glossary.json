@@ -229,5 +229,75 @@
     "plain": "A picture of a table's FDs: attributes as boxes, dependencies as arrows.",
     "formal": "A graph whose nodes are attributes and whose edges represent X → Y, with a joining node for multi-attribute X.",
     "lesson": "/learn/2/7"
+  },
+  {
+    "id": "normal-form",
+    "term": "Normal form",
+    "plain": "A level of tidiness a table can reach (1NF, 2NF, 3NF, BCNF …). Each level removes one kind of repeated fact.",
+    "formal": "A condition on a relation schema and its dependencies; each normal form implies the ones below it.",
+    "lesson": "/learn/5/1"
+  },
+  {
+    "id": "first-normal-form",
+    "term": "First Normal Form (1NF)",
+    "plain": "Every cell holds one value, there are no numbered copies of a column (Phone1, Phone2), and each row can be told apart by a key.",
+    "formal": "A relation is in 1NF when every attribute's domain is atomic and the relation has a key (no duplicate tuples).",
+    "lesson": "/learn/5/1"
+  },
+  {
+    "id": "repeating-group",
+    "term": "Repeating group",
+    "plain": "The same kind of fact spread over numbered columns, like Phone1 and Phone2.",
+    "formal": "A set of attributes holding values of one domain for one entity, standing in for a multi-valued attribute.",
+    "lesson": "/learn/5/1"
+  },
+  {
+    "id": "decomposition",
+    "term": "Decomposition",
+    "plain": "Splitting one table into smaller tables whose columns together cover the original.",
+    "formal": "Replacing R with relations R1 … Rn where R1 ∪ … ∪ Rn = R; each Ri holds the projection of R's rows.",
+    "lesson": "/learn/6/3"
+  },
+  {
+    "id": "second-normal-form",
+    "term": "Second Normal Form (2NF)",
+    "plain": "In 1NF, and no non-key column depends on just part of a key.",
+    "formal": "A relation is in 2NF when it is in 1NF and no non-prime attribute is partially dependent on any candidate key.",
+    "lesson": "/learn/6/1"
+  },
+  {
+    "id": "third-normal-form",
+    "term": "Third Normal Form (3NF)",
+    "plain": "In 2NF, and no non-key column depends on another non-key column.",
+    "formal": "For every non-trivial X → A that holds, X is a superkey or A is prime.",
+    "lesson": "/learn/7/1"
+  },
+  {
+    "id": "3nf-synthesis",
+    "term": "3NF synthesis",
+    "plain": "Building a 3NF design straight from the rules: one table per left side of a minimal cover, plus a key table if needed.",
+    "formal": "From a minimal cover F, create a schema XY for each group X → Y; add a candidate key schema if none contains one; drop schemas contained in others. Lossless and dependency preserving.",
+    "lesson": "/learn/7/3"
+  },
+  {
+    "id": "bcnf",
+    "term": "Boyce–Codd Normal Form (BCNF)",
+    "plain": "Every column that decides another column must be a key.",
+    "formal": "For every non-trivial X → Y that holds, X is a superkey.",
+    "lesson": "/learn/8/1"
+  },
+  {
+    "id": "dependency-preservation",
+    "term": "Dependency preservation",
+    "plain": "After splitting, every rule can still be checked inside a single table.",
+    "formal": "A decomposition preserves F when the union of F's projections onto the parts implies every dependency in F.",
+    "lesson": "/learn/8/3"
+  },
+  {
+    "id": "lossless-join",
+    "term": "Lossless join",
+    "plain": "Joining the split tables gives back exactly the original rows — nothing lost, nothing invented.",
+    "formal": "R1, …, Rn is lossless when every legal instance r equals the natural join of its projections onto R1, …, Rn.",
+    "lesson": "/learn/6/3"
   }
 ]

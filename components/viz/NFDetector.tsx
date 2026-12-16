@@ -3,8 +3,14 @@
 import { useId, useMemo, useState } from "react";
 import { Wand2 } from "lucide-react";
 import { checkNF, type NormalForm, type Violation } from "@/engine/normalForms";
-import { decompose2NF, decomposeBCNF, synthesize3NF, type Decomposition } from "@/engine/decompose";
-import { to1NF, type To1NFSnapshot } from "@/engine/oneNF";
+import {
+  decompose2NF,
+  decomposeBCNF,
+  synthesize3NF,
+  type Decomposition,
+  type NamingOptions,
+} from "@/engine/decompose";
+import { to1NF, type To1NFOptions, type To1NFSnapshot } from "@/engine/oneNF";
 import { parseAttrs, parseFDs } from "@/engine/parse";
 import type { FD, Relation, Tone, Traced } from "@/engine/types";
 import { fmtFD, fmtList, fmtSet } from "@/engine/util";
@@ -61,7 +67,6 @@ export function NFDetector({ presetIds, initial, allowCustom = true }: NFDetecto
   const [fdsText, setFdsText] = useState("A, B -> C\nC -> D");
   /** A table produced by a 1NF fix, loaded back into the detector. */
   const [derived, setDerived] = useState<{ relation: Relation; from: DetectorPreset } | null>(null);
-  const [fix, setFix] = useState<Target | null>(null);
 
   const preset = choice === "custom" ? null : (presetById.get(choice) ?? null);
 
@@ -81,29 +86,13 @@ export function NFDetector({ presetIds, initial, allowCustom = true }: NFDetecto
     return { relation: { name: "R", attrs, fds }, preset: null };
   }, [derived, preset, attrsText, fdsText]);
 
-  const report = useMemo(() => {
-    if ("error" in input) return null;
-    try {
-      return { ok: checkNF(input.relation).result } as const;
-    } catch (e) {
-      return { error: (e as Error).message } as const;
-    }
-  }, [input]);
-
   const select = (v: string) => {
     setChoice(v);
     setDerived(null);
-    setFix(null);
   };
 
   const rel = "error" in input ? null : input.relation;
-  const nf = report && "ok" in report ? report.ok : null;
-  const status: Partial<Record<LadderLevel, LevelStatus>> = {};
-  if (nf) {
-    for (const lvl of CHECKED) status[lvl] = rank(nf.highest) >= rank(lvl) ? "met" : "not-met";
-    status["4NF"] = "unchecked";
-    status["5NF"] = "unchecked";
-  }
+  const relKey = rel ? `${rel.name}|${fmtList(rel.attrs)}|${rel.fds.map(fmtFD).join(";")}` : "";
 
   return (
     <div className="space-y-5 rounded-xl border border-border bg-surface p-4 shadow-sm">
@@ -141,10 +130,7 @@ export function NFDetector({ presetIds, initial, allowCustom = true }: NFDetecto
               <input
                 id={`${id}-attrs`}
                 value={attrsText}
-                onChange={(e) => {
-                  setAttrsText(e.target.value);
-                  setFix(null);
-                }}
+                onChange={(e) => setAttrsText(e.target.value)}
                 spellCheck={false}
                 className="h-11 w-full rounded-md border border-border-strong bg-surface px-3 font-mono text-sm"
               />
@@ -154,10 +140,7 @@ export function NFDetector({ presetIds, initial, allowCustom = true }: NFDetecto
               <textarea
                 id={`${id}-fds`}
                 value={fdsText}
-                onChange={(e) => {
-                  setFdsText(e.target.value);
-                  setFix(null);
-                }}
+                onChange={(e) => setFdsText(e.target.value)}
                 rows={4}
                 spellCheck={false}
                 className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-sm"
@@ -184,113 +167,157 @@ export function NFDetector({ presetIds, initial, allowCustom = true }: NFDetecto
           )}
         </div>
 
-        <div className="min-w-0 space-y-4" aria-live="polite">
-          {"error" in input && (
-            <Callout tone="violation" title="Can't read that yet">
-              {input.error}
-            </Callout>
-          )}
-          {report && "error" in report && (
-            <Callout tone="violation" title="Can't check that table">
-              {report.error}
-            </Callout>
-          )}
-          {nf && rel && (
-            <>
-              <div className="overflow-x-auto pb-1">
-                <NFLadder status={status} label={`Normal forms of ${rel.name}`} />
-              </div>
-              <Callout
-                tone={nf.highest === "BCNF" ? "fixed" : "info"}
-                title={
-                  nf.highest === "UNF"
-                    ? `${rel.name} is not even in 1NF`
-                    : `${rel.name} is in ${nf.highest}${nf.highest === "BCNF" ? "" : `, not ${CHECKED[rank(nf.highest)]}`}`
-                }
-              >
-                Candidate key{nf.keys.length === 1 ? "" : "s"}:{" "}
-                {nf.keys.map((k) => fmtSet(k)).join(", ")}. Prime attributes: {fmtSet(nf.prime)}.
-                (4NF and 5NF need multivalued dependencies, which this checker doesn&apos;t look at
-                yet.)
+        <div className="min-w-0">
+          {"error" in input ? (
+            <div aria-live="polite">
+              <Callout tone="violation" title="Can't read that yet">
+                {input.error}
               </Callout>
-
-              {nf.violations.length > 0 && (
-                <div>
-                  <h3 className="text-sm font-semibold">
-                    {nf.violations.length} problem{nf.violations.length === 1 ? "" : "s"} found
-                  </h3>
-                  <ul className="mt-2 space-y-2">
-                    {nf.violations.map((v, i) => (
-                      <li key={i} className="rounded-lg border border-border p-3 text-sm">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <ToneBadge tone={violationTone[v.kind]} label={violationLabel[v.kind]} />
-                          <span className="text-xs font-semibold text-muted">breaks {v.nf}</span>
-                          {v.fd && <code className="font-mono font-semibold">{fmtFD(v.fd)}</code>}
-                        </div>
-                        <p className="mt-1.5">{v.reason}</p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {nf.highest !== "BCNF" && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-semibold">Fix it step by step:</span>
-                  {CHECKED.filter((t) => rank(t) > rank(nf.highest)).map((t) => {
-                    const needs1NF = nf.highest === "UNF" && t !== "1NF";
-                    const cant1NF = t === "1NF" && !rel.rows?.length;
-                    return (
-                      <Button
-                        key={t}
-                        variant={fix === t ? "primary" : "secondary"}
-                        disabled={needs1NF || cant1NF}
-                        onClick={() => setFix(t)}
-                        aria-pressed={fix === t}
-                      >
-                        <Wand2 className="h-4 w-4" aria-hidden />
-                        to {t}
-                      </Button>
-                    );
-                  })}
-                  {nf.highest === "UNF" && (
-                    <span className="text-xs text-muted">
-                      Bring it to 1NF first, then go further.
-                    </span>
-                  )}
-                </div>
-              )}
-            </>
+            </div>
+          ) : (
+            <NFReport
+              key={relKey}
+              relation={input.relation}
+              settings={input.preset ?? undefined}
+              onUse1NF={(r) => preset && setDerived({ relation: r, from: preset })}
+            />
           )}
         </div>
       </div>
+    </div>
+  );
+}
 
-      {fix && rel && nf && (
-        <FixPlayer
-          key={`${rel.name}-${fix}-${fmtList(rel.attrs)}-${rel.fds.map(fmtFD).join(";")}`}
-          relation={rel}
-          preset={"error" in input ? null : input.preset}
-          target={fix}
-          onUse1NF={(r) => {
-            setDerived({ relation: r, from: preset! });
-            setFix(null);
-          }}
-        />
+export interface FixSettings {
+  to1NF?: To1NFOptions;
+  naming?: NamingOptions & { keyName?: string };
+}
+
+/**
+ * The detector's output for one table: NF ladder, keys, every violation, and
+ * "Fix it step by step". Used by NFDetector, lessons and the Playground.
+ */
+export function NFReport({
+  relation: rel,
+  settings,
+  onUse1NF,
+  initialFix = null,
+  fixLevels,
+}: {
+  relation: Relation;
+  settings?: FixSettings;
+  /** Offer "Check the new 1NF table" after a 1NF fix. */
+  onUse1NF?: (r: Relation) => void;
+  initialFix?: Target | null;
+  /** Fix buttons to offer (default: every level not reached). */
+  fixLevels?: Target[];
+}) {
+  const [fix, setFix] = useState<Target | null>(initialFix);
+  const report = useMemo(() => {
+    try {
+      return { ok: checkNF(rel).result } as const;
+    } catch (e) {
+      return { error: (e as Error).message } as const;
+    }
+  }, [rel]);
+  const nf = "ok" in report ? report.ok : null;
+  const status: Partial<Record<LadderLevel, LevelStatus>> = {};
+  if (nf) {
+    for (const lvl of CHECKED) status[lvl] = rank(nf.highest) >= rank(lvl) ? "met" : "not-met";
+    status["4NF"] = "unchecked";
+    status["5NF"] = "unchecked";
+  }
+  return (
+    <div className="space-y-5">
+      <div className="space-y-4" aria-live="polite">
+        {"error" in report && (
+          <Callout tone="violation" title="Can't check that table">
+            {report.error}
+          </Callout>
+        )}
+        {nf && (
+          <>
+            <div className="overflow-x-auto pb-1">
+              <NFLadder status={status} label={`Normal forms of ${rel.name}`} />
+            </div>
+            <Callout
+              tone={nf.highest === "BCNF" ? "fixed" : "info"}
+              title={
+                nf.highest === "UNF"
+                  ? `${rel.name} is not even in 1NF`
+                  : `${rel.name} is in ${nf.highest}${nf.highest === "BCNF" ? "" : `, not ${CHECKED[rank(nf.highest)]}`}`
+              }
+            >
+              Candidate key{nf.keys.length === 1 ? "" : "s"}:{" "}
+              {nf.keys.map((k) => fmtSet(k)).join(", ")}. Prime attributes: {fmtSet(nf.prime)}. (4NF
+              and 5NF need multivalued dependencies, which this checker doesn&apos;t look at yet.)
+            </Callout>
+            {nf.violations.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold">
+                  {nf.violations.length} problem{nf.violations.length === 1 ? "" : "s"} found
+                </h3>
+                <ul className="mt-2 space-y-2">
+                  {nf.violations.map((v, i) => (
+                    <li key={i} className="rounded-lg border border-border p-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ToneBadge tone={violationTone[v.kind]} label={violationLabel[v.kind]} />
+                        <span className="text-xs font-semibold text-muted">breaks {v.nf}</span>
+                        {v.fd && <code className="font-mono font-semibold">{fmtFD(v.fd)}</code>}
+                      </div>
+                      <p className="mt-1.5">{v.reason}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {nf && nf.highest !== "BCNF" && fixLevels?.length !== 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold">Fix it step by step:</span>
+          {CHECKED.filter((t) => rank(t) > rank(nf.highest))
+            .filter((t) => !fixLevels || fixLevels.includes(t))
+            .map((t) => {
+              const needs1NF = nf.highest === "UNF" && t !== "1NF";
+              const cant1NF = t === "1NF" && !rel.rows?.length;
+              return (
+                <Button
+                  key={t}
+                  variant={fix === t ? "primary" : "secondary"}
+                  disabled={needs1NF || cant1NF}
+                  onClick={() => setFix(t)}
+                  aria-pressed={fix === t}
+                >
+                  <Wand2 className="h-4 w-4" aria-hidden />
+                  to {t}
+                </Button>
+              );
+            })}
+          {nf.highest === "UNF" && (
+            <span className="text-xs text-muted">Bring it to 1NF first, then go further.</span>
+          )}
+        </div>
+      )}
+      {fix && nf && (
+        <FixPlayer key={fix} relation={rel} settings={settings} target={fix} onUse1NF={onUse1NF} />
       )}
     </div>
   );
 }
 
-function FixPlayer({
+/** Plays the fix of one table to one normal form. */
+export function FixPlayer({
   relation,
-  preset,
+  settings,
   target,
   onUse1NF,
 }: {
   relation: Relation;
-  preset: DetectorPreset | null;
+  settings?: FixSettings;
   target: Target;
-  onUse1NF: (r: Relation) => void;
+  onUse1NF?: (r: Relation) => void;
 }) {
   type FixResult =
     | { kind: "1nf"; oneNF: ReturnType<typeof to1NF> }
@@ -298,8 +325,8 @@ function FixPlayer({
     | { kind: "error"; error: string };
   const result = useMemo((): FixResult => {
     try {
-      if (target === "1NF") return { kind: "1nf", oneNF: to1NF(relation, preset?.to1NF) };
-      const naming = preset?.naming ?? {};
+      if (target === "1NF") return { kind: "1nf", oneNF: to1NF(relation, settings?.to1NF) };
+      const naming = settings?.naming ?? {};
       const trace: Traced<Decomposition> =
         target === "2NF"
           ? decompose2NF(relation, naming)
@@ -310,7 +337,7 @@ function FixPlayer({
     } catch (e) {
       return { kind: "error", error: (e as Error).message };
     }
-  }, [relation, preset, target]);
+  }, [relation, settings, target]);
 
   const method =
     target === "1NF"
@@ -372,7 +399,7 @@ function FixPlayer({
               );
             }}
           />
-          {result.oneNF.result.relations.length === 1 && (
+          {onUse1NF && result.oneNF.result.relations.length === 1 && (
             <Button variant="primary" onClick={() => onUse1NF(result.oneNF.result.relations[0])}>
               Check the new 1NF table
             </Button>

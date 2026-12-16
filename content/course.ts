@@ -90,25 +90,25 @@ export const course: ModuleMeta[] = [
     ["The must / never / maybe shortcut", 10, ["4.1"]],
     ["Tables with several candidate keys", 12, ["4.2"]],
   ]),
-  mod(5, "First Normal Form (1NF)", "One value per cell, no repeating groups.", false, [
-    ["The 1NF rule", 10],
-    ["Fixing lists and Phone1/Phone2", 12],
-    ["The orders sheet in 1NF", 10],
+  mod(5, "First Normal Form (1NF)", "One value per cell, no repeating groups.", true, [
+    ["The 1NF rule", 10, ["1.2", "1.3"]],
+    ["Fixing lists and Phone1/Phone2", 12, ["5.1", "1.5"]],
+    ["The orders sheet in 1NF", 10, ["5.2", "0.6"]],
   ]),
-  mod(6, "Second Normal Form (2NF)", "Remove partial dependencies.", false, [
-    ["The 2NF rule", 10],
-    ["Why 2NF needs a composite key", 8],
-    ["Splitting the orders sheet", 15],
+  mod(6, "Second Normal Form (2NF)", "Remove partial dependencies.", true, [
+    ["The 2NF rule", 10, ["5.3", "2.5"]],
+    ["Why 2NF needs a composite key", 8, ["6.1", "1.4"]],
+    ["Splitting the orders sheet", 15, ["6.2", "1.5"]],
   ]),
-  mod(7, "Third Normal Form (3NF)", "Remove transitive dependencies.", false, [
-    ["The 3NF rule", 10],
-    ["Adding the Customers table", 12],
-    ["3NF synthesis", 15],
+  mod(7, "Third Normal Form (3NF)", "Remove transitive dependencies.", true, [
+    ["The 3NF rule", 10, ["6.3", "2.6"]],
+    ["Adding the Customers table", 12, ["7.1"]],
+    ["3NF synthesis", 15, ["7.2", "3.5"]],
   ]),
-  mod(8, "Boyce–Codd Normal Form", "Every determinant is a key.", false, [
-    ["The BCNF rule", 10],
-    ["3NF vs BCNF", 12],
-    ["BCNF decomposition and its trade-off", 15],
+  mod(8, "Boyce–Codd Normal Form", "Every determinant is a key.", true, [
+    ["The BCNF rule", 10, ["7.1"]],
+    ["3NF vs BCNF", 12, ["8.1", "4.3"]],
+    ["BCNF decomposition and its trade-off", 15, ["8.2"]],
   ]),
   mod(9, "Good decompositions", "Lossless joins and preserved dependencies.", false, [
     ["Lossy vs lossless", 12],

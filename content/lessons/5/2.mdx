@@ -1,0 +1,207 @@
+<Screen layer="intuition" title="Where should the extra phones go?">
+
+Priya has two phone numbers and two addresses. Meera has two phones and one address. Arjun has one of each.
+
+There are two ways to give every number its own cell:
+
+1. **One long table** — one row per phone, per address. Priya's name is copied onto every row.
+2. **Separate tables** — keep `Customers(CustomerID, CustomerName)`, and put the phones in their own table, one row per phone, tagged with the customer's ID. Same for addresses.
+
+Both are in 1NF. Only one is a good design.
+
+</Screen>
+
+<Screen layer="visual" title="Watch the phones move out" visual={<NormalizePlayer dataset="customerPhones" target="1NF" />}>
+
+Step through the fix:
+
+1. The checker finds the list cell (`Addresses`) and the repeating group (`Phone1, Phone2`).
+2. Phones move into `CustomerPhones(CustomerID, Phone)` — one row per number.
+3. Addresses move into `CustomerAddresses`, one row per address, with its own columns.
+4. `Customers` keeps only the single-valued columns.
+
+`CustomerID` in each new table is a <TermLink id="foreign-key">foreign key</TermLink>: it says whose phone or address it is.
+
+</Screen>
+
+<Screen layer="visual" title="Compare the two fixes" visual={<OneNFCompare />}>
+
+Switch between the two fixes.
+
+In the **one long table**, phones and addresses are independent lists. Pairing them row by row makes every phone appear once per address, and every address once per phone. Nothing in the data says "this phone goes with that address", yet the table suggests it does.
+
+**Separate tables** store each fact once. A new phone is one new row in `CustomerPhones`; no table needs a new column.
+
+</Screen>
+
+<Screen layer="formal" title="Two ways to reach 1NF">
+
+| Problem                                                                                               | Fix                                                 | Result                                              |
+| ----------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------- |
+| List in a cell, other columns describe each item (an order's products)                                | **Flatten**: one row per item                       | One longer table; the key grows to include the item |
+| List in a cell, or a repeating group, that is a separate fact about the row's key (phones, addresses) | **Separate**: move it to its own table with the key | `Key, Value` table, one row per value               |
+
+Rules of thumb:
+
+- If two lists in the same row are **independent** (phones and addresses), never flatten them together — that pairs every item with every other item.
+- A repeating group `Phone1, Phone2` always becomes a `CustomerPhones(CustomerID, Phone)` table.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="5.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "A product has Colors 'Red, Blue' and Sizes 'S, M, L' in two cells. Flattened into one table, how many rows does that product need?",
+      options: [
+        {
+          text: "6 — every colour paired with every size",
+          correct: true,
+          explanation:
+            "2 × 3. That's the trap of flattening independent lists (you'll meet it again in 4NF).",
+        },
+        {
+          text: "5 — one per value",
+          correct: false,
+          explanation:
+            "One table can't hold colours and sizes as separate rows without pairing them.",
+        },
+        {
+          text: "3",
+          correct: false,
+          explanation: "Each row needs a colour and a size, so every combination appears.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "What is the key of CustomerPhones(CustomerID, Phone)?",
+      options: [
+        {
+          text: "{CustomerID, Phone}",
+          correct: true,
+          explanation: "A customer has several phones, so CustomerID alone repeats.",
+        },
+        {
+          text: "{CustomerID}",
+          correct: false,
+          explanation: "Priya has two rows with CustomerID C1.",
+        },
+        {
+          text: "{Phone}",
+          correct: false,
+          explanation:
+            "Possible only if no two customers ever share a number — a business rule you'd have to confirm.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Flatten when the list items are what the rows are about (products in an order).",
+    "Separate when the list is an extra fact about the key (phones, addresses).",
+    "Phone1, Phone2 → CustomerPhones(CustomerID, Phone).",
+    "Flattening two independent lists together pairs every item with every other.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Adding Phone3 when a customer gets a third number.",
+      fix: "Move phones to their own table; a new number is a new row.",
+    },
+    {
+      mistake: "Flattening phones and addresses into one table.",
+      fix: "They are independent lists — give each its own table.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Most apps store contact details this way: a `customer_phones` or `customer_addresses` table with a `customer_id` foreign key and often a label ("Home", "Office") and an "is default" flag.
+
+</InIndustry>
+
+<Quiz
+  id="5.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Where should a customer's second phone number go?",
+      options: [
+        {
+          text: "A new row in CustomerPhones",
+          correct: true,
+          explanation: "One row per number, tagged with CustomerID.",
+        },
+        {
+          text: "A new column Phone2 in Customers",
+          correct: false,
+          explanation: "That's a repeating group.",
+        },
+        {
+          text: "The same cell as the first, separated by a comma",
+          correct: false,
+          explanation: "That's a list in a cell.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "What does CustomerID do in CustomerAddresses?",
+      options: [
+        {
+          text: "It's a foreign key saying whose address it is",
+          correct: true,
+          explanation: "It points back to Customers.",
+        },
+        {
+          text: "Nothing — it could be dropped",
+          correct: false,
+          explanation: "Without it you couldn't tell whose address a row is.",
+        },
+        {
+          text: "It makes the table break 1NF",
+          correct: false,
+          explanation: "Each cell still holds one value.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Why is the one-long-table fix worse here?",
+      options: [
+        {
+          text: "It copies facts and suggests links between phones and addresses that don't exist",
+          correct: true,
+          explanation: "Every phone appears once per address.",
+        },
+        {
+          text: "It isn't in 1NF",
+          correct: false,
+          explanation: "It is — every cell holds one value. It's just badly redundant.",
+        },
+        {
+          text: "It has fewer rows",
+          correct: false,
+          explanation: "Row count isn't the problem; repeated facts are.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,177 @@
+<Screen layer="intuition" title="Facts that belong to half a row">
+
+Every row of the 1NF orders sheet is **one product in one order**. Its key is `{OrderID, ProductID}`.
+
+`Qty` is truly a fact about _this product in this order_: Priya bought **2** pens in O101.
+
+But `ProductName`, `Category` and `UnitPrice` describe **the product**, whatever order it is in. And `OrderDate` and `CustomerID` describe **the order**, whatever products it holds. These facts lean on only half of the key — so they get copied onto every row that shares that half.
+
+</Screen>
+
+<Screen layer="visual" title="Partial dependencies, found" visual={<NFCheck dataset="orders1NF" fixLevels={[]} />}>
+
+The detector marks the sheet **1NF, not 2NF**, and lists two orange **Partial** problems:
+
+- `OrderID → OrderDate, CustomerID, CustomerName, CustomerCity` — order facts (and, through the customer, customer facts) depend on `OrderID` alone.
+- `ProductID → ProductName, Category, UnitPrice` — product facts depend on `ProductID` alone.
+
+You met these as <TermLink id="partial-dependency">partial dependencies</TermLink> in lesson 2.5. 2NF is the rule that removes them.
+
+</Screen>
+
+<Screen layer="formal" title="The 2NF rule">
+
+> A table is in <TermLink id="second-normal-form">Second Normal Form (2NF)</TermLink> when it is in 1NF and **no non-prime attribute depends on only part of a candidate key**.
+
+Read it piece by piece:
+
+- **non-prime attribute** — a column that is not in any candidate key (lesson 1.4). Here: everything except `OrderID` and `ProductID`.
+- **part of a candidate key** — a _proper subset_: `{OrderID}` or `{ProductID}`, not the whole `{OrderID, ProductID}`.
+
+Every non-prime column must need the **whole** key. In the orders sheet only `Qty` does.
+
+<NFLadder current="2NF" reached="1NF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="6.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Which column of the orders sheet depends on the whole key {OrderID, ProductID}?",
+      options: [
+        {
+          text: "Qty",
+          correct: true,
+          explanation: "How many of this product in this order — you need both halves.",
+        },
+        {
+          text: "UnitPrice",
+          correct: false,
+          explanation: "The price depends on the product alone.",
+        },
+        {
+          text: "OrderDate",
+          correct: false,
+          explanation: "The date depends on the order alone.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Does CustomerCity break 2NF in the orders sheet?",
+      options: [
+        {
+          text: "Yes — OrderID alone decides it (through CustomerID)",
+          correct: true,
+          explanation: "OrderID → CustomerID → CustomerCity, and OrderID is only part of the key.",
+        },
+        {
+          text: "No — it isn't in any listed FD with OrderID",
+          correct: false,
+          explanation: "It follows by transitivity: OrderID⁺ includes CustomerCity.",
+        },
+        {
+          text: "No — city is a prime attribute",
+          correct: false,
+          explanation: "CustomerCity is not in the key, so it is non-prime.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "2NF = 1NF + no non-prime attribute depending on part of a candidate key.",
+    "In the orders sheet only Qty depends on the whole key.",
+    "Order facts depend on OrderID alone; product facts on ProductID alone.",
+    "Partial dependencies are why product and order details are copied onto many rows.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Checking only the FDs as written.",
+      fix: "Use closure: OrderID → CustomerCity holds even though no single rule says so.",
+    },
+    {
+      mistake: "Counting key columns as violations.",
+      fix: "2NF only talks about non-prime attributes.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Partial dependencies are the most common problem in spreadsheets and CSV exports with "line item" rows: invoices, timesheets, gradebooks. Spotting them is usually the first thing a reviewer does with a wide table.
+
+</InIndustry>
+
+<Quiz
+  id="6.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does 2NF forbid?",
+      options: [
+        {
+          text: "A non-prime attribute depending on part of a candidate key",
+          correct: true,
+          explanation: "That is a partial dependency.",
+        },
+        {
+          text: "Any dependency between non-key columns",
+          correct: false,
+          explanation: "That's closer to 3NF (next module).",
+        },
+        {
+          text: "Lists in cells",
+          correct: false,
+          explanation: "That's 1NF.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "ProductID → UnitPrice in the orders sheet is…",
+      options: [
+        {
+          text: "a partial dependency, so the sheet is not in 2NF",
+          correct: true,
+          explanation: "ProductID is half of the key; UnitPrice is non-prime.",
+        },
+        {
+          text: "a full dependency",
+          correct: false,
+          explanation: "It doesn't need OrderID.",
+        },
+        {
+          text: "trivial",
+          correct: false,
+          explanation: "UnitPrice isn't part of ProductID.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which normal form must a table already be in before 2NF applies?",
+      options: [
+        { text: "1NF", correct: true, explanation: "Each normal form builds on the one before." },
+        { text: "3NF", correct: false, explanation: "3NF comes after 2NF." },
+        { text: "None", correct: false, explanation: "2NF assumes one value per cell." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

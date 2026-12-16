@@ -175,7 +175,7 @@ export function LessonShell({
         )}
       </nav>
       <div className="mt-8">
-        <StoreMap module={module} defaultOpen={false} />
+        <StoreMap module={module} lesson={Number(id.split(".")[1])} defaultOpen={false} />
       </div>
     </article>
   );

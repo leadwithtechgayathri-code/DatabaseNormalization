@@ -53,7 +53,9 @@ export interface NamingOptions {
 /** Default table name for a determinant: CustomerID → Customers, Pincode → Pincodes. */
 export function defaultTableName(determinant: Attr[]): string {
   const base = determinant.map((a) => a.replace(/(ID|Id|No|Code)$/, "") || a).join("");
-  return /s$/.test(base) ? base : `${base}s`;
+  if (/s$/.test(base)) return base;
+  // Category → Categories, but Day → Days.
+  return /[^aeiou]y$/i.test(base) ? `${base.slice(0, -1)}ies` : `${base}s`;
 }
 
 function nameFor(determinant: Attr[], opts: NamingOptions) {
@@ -76,7 +78,12 @@ export function buildRelation(
 ): SchemaRelation {
   // Callers order the columns (key first); keep that order.
   const ordered = [...new Set(attrs)];
-  const fds = projectFDs(source.fds, ordered);
+  // Group the projected rules by left side so each table reads like the store's rules
+  // (CustomerID → CustomerName, CustomerCity rather than two one-column rules).
+  const fds = combineByLhs(projectFDs(source.fds, ordered)).map((f) => ({
+    lhs: inOrder(f.lhs, ordered),
+    rhs: inOrder(f.rhs, ordered),
+  }));
   const base: Relation = { name, attrs: ordered, fds };
   const keys = candidateKeys(base).result;
   const pkMatch =
@@ -277,8 +284,11 @@ export function synthesize3NF(
 
   let tables: { name: string; attrs: Attr[]; pk: Attr[] }[] = [];
   for (const g of groups) {
-    const name = uniqueName(nameFor(g.lhs, opts), taken);
-    tables.push({ name, attrs: [...g.lhs, ...g.rhs.filter((a) => !g.lhs.includes(a))], pk: g.lhs });
+    const attrs = [...g.lhs, ...g.rhs.filter((a) => !g.lhs.includes(a))];
+    // A group that already holds every column is the original table: keep its name.
+    const whole = attrs.length === rel.attrs.length && !opts.names?.[fmtList(g.lhs)];
+    const name = uniqueName(whole ? rel.name : nameFor(g.lhs, opts), taken);
+    tables.push({ name, attrs, pk: g.lhs });
     push({
       kind: "create-relation",
       title: `Create ${name}`,
