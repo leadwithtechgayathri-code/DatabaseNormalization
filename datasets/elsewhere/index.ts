@@ -203,3 +203,39 @@ export const teaching = relation(
     { Student: "Priya", Course: "Databases", Instructor: "Dr. Meena" },
   ],
 );
+
+/**
+ * Module 9 — hours worked on projects. A colleague proposes splitting it into
+ * WhoWorks(EmpID, EmpName, ProjID) and ProjectHours(ProjID, ProjName, Hours).
+ */
+export const employeeProject = relation(
+  "EmployeeProjects",
+  ["EmpID", "EmpName", "ProjID", "ProjName", "Hours"],
+  `EmpID -> EmpName
+   ProjID -> ProjName
+   EmpID, ProjID -> Hours`,
+  [
+    { EmpID: "E1", EmpName: "Lakshmi", ProjID: "PR1", ProjName: "Payroll", Hours: 20 },
+    { EmpID: "E2", EmpName: "Rahul", ProjID: "PR1", ProjName: "Payroll", Hours: 12 },
+    { EmpID: "E1", EmpName: "Lakshmi", ProjID: "PR2", ProjName: "Website", Hours: 8 },
+  ],
+);
+export const employeeProjectBadSplit = [
+  ["EmpID", "EmpName", "ProjID"],
+  ["ProjID", "ProjName", "Hours"],
+];
+
+/** Module 10 — each course has several teachers and several books, chosen independently. */
+export const courseTeacherBook = {
+  ...relation("CourseMaterials", ["Course", "Teacher", "Book"], ``, [
+    { Course: "Databases", Teacher: "Dr. Meena", Book: "Korth" },
+    { Course: "Databases", Teacher: "Dr. Meena", Book: "Date" },
+    { Course: "Databases", Teacher: "Dr. Joseph", Book: "Korth" },
+    { Course: "Databases", Teacher: "Dr. Joseph", Book: "Date" },
+    { Course: "Networks", Teacher: "Dr. Iqbal", Book: "Tanenbaum" },
+  ]),
+  mvds: [
+    { lhs: ["Course"], rhs: ["Teacher"] },
+    { lhs: ["Course"], rhs: ["Book"] },
+  ],
+};

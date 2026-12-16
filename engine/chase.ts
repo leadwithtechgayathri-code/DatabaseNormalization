@@ -7,6 +7,7 @@
  */
 import type { Attr, Relation, Traced } from "./types";
 import { EngineValidationError } from "./types";
+import { closureSet } from "./closure";
 import { fmtFD, fmtList, fmtSchema, stepper, validateRelation } from "./util";
 
 /** Tableau symbol: "a" (distinguished) or "b<row>" (row = 1-based part number). */
@@ -148,4 +149,38 @@ export function chase(rel: Relation, parts: (ChasePart | Attr[])[]): Traced<Chas
   });
 
   return { result: { lossless: full !== null, fullRow: full, tableau: T }, steps };
+}
+
+export interface BinaryTestResult {
+  /** Columns the two tables share. */
+  common: Attr[];
+  /** {common}⁺ under the table's rules. */
+  closure: Attr[];
+  /** Which table the shared columns decide completely (a key of that table), if any. */
+  decides: "first" | "second" | "both" | null;
+  lossless: boolean;
+}
+
+/**
+ * The quick lossless test for a split into two tables: it is lossless exactly when the
+ * shared columns decide every column of one of the tables (R1 ∩ R2 → R1 or R1 ∩ R2 → R2).
+ */
+export function binaryLosslessTest(rel: Relation, first: Attr[], second: Attr[]): BinaryTestResult {
+  validateRelation(rel);
+  for (const a of [...first, ...second])
+    if (!rel.attrs.includes(a))
+      throw new EngineValidationError(`"${a}" is not a column of ${rel.name}.`);
+  const missing = rel.attrs.filter((a) => !first.includes(a) && !second.includes(a));
+  if (missing.length)
+    throw new EngineValidationError(`The two tables leave out ${fmtList(missing)}.`);
+  const common = first.filter((a) => second.includes(a));
+  const cl = closureSet(common, rel.fds);
+  const f = first.every((a) => cl.has(a));
+  const s = second.every((a) => cl.has(a));
+  return {
+    common,
+    closure: rel.attrs.filter((a) => cl.has(a)),
+    decides: f && s ? "both" : f ? "first" : s ? "second" : null,
+    lossless: f || s,
+  };
 }

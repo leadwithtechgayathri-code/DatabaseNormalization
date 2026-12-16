@@ -110,10 +110,10 @@ export const course: ModuleMeta[] = [
     ["3NF vs BCNF", 12, ["8.1", "4.3"]],
     ["BCNF decomposition and its trade-off", 15, ["8.2"]],
   ]),
-  mod(9, "Good decompositions", "Lossless joins and preserved dependencies.", false, [
-    ["Lossy vs lossless", 12],
-    ["The lossless-join test", 15],
-    ["Dependency preservation", 12],
+  mod(9, "Good decompositions", "Lossless joins and preserved dependencies.", true, [
+    ["Lossy vs lossless", 12, ["7.2", "1.5"]],
+    ["The lossless-join test", 15, ["9.1", "3.3"]],
+    ["Dependency preservation", 12, ["9.2", "8.3"]],
   ]),
   mod(10, "Beyond BCNF", "Multivalued and join dependencies.", false, [
     ["Multivalued dependencies", 12],

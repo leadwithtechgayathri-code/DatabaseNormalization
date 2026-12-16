@@ -33,6 +33,7 @@ import {
   SchemaAnomalies,
   LostRuleDemo,
 } from "./presets/normalForms";
+import { SplitJoin, SplitChase, BinaryRule, PreservationCompare } from "./presets/decompositions";
 
 export const lessonComponents = {
   Screen,
@@ -73,4 +74,8 @@ export const lessonComponents = {
   SchemaNF,
   SchemaAnomalies,
   LostRuleDemo,
+  SplitJoin,
+  SplitChase,
+  BinaryRule,
+  PreservationCompare,
 };

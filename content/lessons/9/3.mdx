@@ -1,0 +1,246 @@
+<Screen layer="intuition" title="The second promise">
+
+A good split keeps two promises:
+
+1. **No invented rows** — it's lossless (lessons 9.1 and 9.2).
+2. **No forgotten rules** — every business rule can still be checked inside one table.
+
+Module 8 broke the second promise. Splitting the B2B account managers to BCNF lost the rule _"a customer has one manager per category"_. The database could no longer stop B1 getting two Stationery managers.
+
+That second promise is called <TermLink id="dependency-preservation">dependency preservation</TermLink>.
+
+</Screen>
+
+<Screen layer="visual" title="Why a lost rule hurts" visual={<LostRuleDemo />}>
+
+A quick reminder: add the row `(B1, Anitha)` to CustomerManager.
+
+- Each table, checked on its own, is happy.
+- Only by **joining** them do you see that B1 now has two managers for one category.
+
+A database checks keys and constraints table by table, on every insert. A rule that needs a join to check is a rule the database can't enforce cheaply. Someone has to write extra code (a trigger, or a check in the app) — or the rule quietly breaks.
+
+</Screen>
+
+<Screen layer="formal" title="Dependency preservation, precisely">
+
+Split `R` with rules `F` into `R1 … Rn`. Each new table keeps the rules that hold on its own columns — the <TermLink id="fd-projection">projection</TermLink> of `F` onto that table.
+
+The split **preserves dependencies** when those projected rules, taken together, still imply every rule in `F`.
+
+The test, one rule `X → Y` at a time, without computing every projection:
+
+1. Start with `Z = X`.
+2. For each new table `Ri`: add `((Z ∩ Ri)⁺ ∩ Ri)` to `Z` — whatever the columns of `Z` inside `Ri` decide inside `Ri`.
+3. Repeat until `Z` stops growing.
+4. If `Z` contains `Y`, the rule is preserved. Otherwise it is **lost**.
+
+For the account managers, start from `{CustomerID, Category}`. No new table holds both columns with `AccountManager`, so `Z` never grows: the rule is lost.
+
+</Screen>
+
+<Screen layer="visual" title="3NF synthesis vs BCNF" visual={<PreservationCompare dataset="accountManagers" />}>
+
+Run both algorithms on AccountManagers:
+
+- **3NF synthesis** keeps the table as it is. It's already in 3NF, it's lossless (nothing was split), and every rule is preserved.
+- **BCNF** splits it into ManagerCategory and CustomerManager. It's lossless — but it loses `CustomerID, Category → AccountManager`.
+
+This is the trade-off in one picture: BCNF removes the last bit of repetition (each manager's category stored once), at the price of a rule the database can no longer check.
+
+</Screen>
+
+<Screen layer="formal" title="What each normal form can promise">
+
+| Target              | Always lossless? | Always preserves dependencies? |
+| ------------------- | ---------------- | ------------------------------ |
+| **3NF** (synthesis) | ✓ yes            | ✓ yes                          |
+| **BCNF**            | ✓ yes            | ✗ not always                   |
+
+Why 3NF can always do both: the synthesis algorithm (lesson 7.3) builds one table **per rule** of the minimal cover, so every rule lives in a table by construction. Adding a table for a candidate key makes it lossless.
+
+Why BCNF can't: some tables, like AccountManagers, have a rule whose columns can't all stay together without breaking BCNF. **No** BCNF decomposition of AccountManagers keeps every rule — not just the one our algorithm chose.
+
+What designers do:
+
+- Usually, go to BCNF when it's free (most store tables reach BCNF and keep every rule).
+- When BCNF would lose a rule, either stay in 3NF and accept a little repetition, or go to BCNF and enforce the lost rule with a trigger or application check.
+
+<NFLadder current="BCNF" reached="BCNF" />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="9.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "The orders sheet's 3NF tables are Customers, Orders, Products and OrderItems. Do they preserve every rule?",
+      options: [
+        {
+          text: "Yes — each rule's columns are together in one table",
+          correct: true,
+          explanation:
+            "OrderID → OrderDate, CustomerID lives in Orders; CustomerID → … in Customers; and so on.",
+        },
+        {
+          text: "No — OrderID → CustomerName needs a join",
+          correct: false,
+          explanation: "It isn't a separate rule: it follows from rules each table keeps.",
+        },
+        {
+          text: "No — 3NF never preserves rules",
+          correct: false,
+          explanation: "3NF synthesis always does.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Can a lossless split still lose a rule?",
+      options: [
+        {
+          text: "Yes — the BCNF split of AccountManagers is both",
+          correct: true,
+          explanation: "The two promises are independent.",
+        },
+        {
+          text: "No — lossless means nothing is lost",
+          correct: false,
+          explanation: "Lossless is about rows, not rules.",
+        },
+        {
+          text: "Only if it has three or more tables",
+          correct: false,
+          explanation: "The account managers split has two.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A good split is lossless (no invented rows) and dependency preserving (no forgotten rules).",
+    "A rule is preserved when the new tables' own rules still imply it, so it can be checked table by table.",
+    "3NF synthesis always gives both properties.",
+    "BCNF is always lossless but can lose a rule, as AccountManagers shows.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking 'lossless' covers rules too.",
+      fix: "Lossless is about rows. Check dependency preservation separately.",
+    },
+    {
+      mistake: "Calling a rule lost because its columns are in different tables.",
+      fix: "It may still follow from rules each table keeps, like OrderID → CustomerName.",
+    },
+    {
+      mistake: "Assuming BCNF is always the better design.",
+      fix: "When it loses a rule, staying in 3NF is a sound, common choice.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Teams usually aim for BCNF and stop at 3NF only for tables like AccountManagers. When they do go to BCNF there, they write down the lost rule and enforce it explicitly — for example a unique index across a join, a trigger, or a check in the service that assigns managers.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Employees and projects"
+  solution={<SplitChase split="employeeProjectBad" />}
+>
+
+A company tracks `EmployeeProjects(EmpID, EmpName, ProjID, ProjName, Hours)` with these rules:
+
+- `EmpID → EmpName`
+- `ProjID → ProjName`
+- `EmpID, ProjID → Hours`
+
+A colleague proposes **WhoWorks**(EmpID, EmpName, ProjID) and **ProjectHours**(ProjID, ProjName, Hours). Is the split lossless? Use the binary rule, then check with the chase. Which rule does it lose?
+
+</TryItElsewhere>
+
+<Quiz
+  id="9.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which method always gives a lossless, dependency-preserving design?",
+      options: [
+        {
+          text: "3NF synthesis",
+          correct: true,
+          explanation: "One table per rule, plus a key table.",
+        },
+        {
+          text: "BCNF decomposition",
+          correct: false,
+          explanation: "It's lossless, but can lose rules.",
+        },
+        {
+          text: "Splitting on any shared column",
+          correct: false,
+          explanation: "That can be lossy.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why does a lost rule matter in practice?",
+      options: [
+        {
+          text: "The database can't check it table by table, so it can break unless extra code enforces it",
+          correct: true,
+          explanation: "Like B1 getting two Stationery managers.",
+        },
+        {
+          text: "The join invents rows",
+          correct: false,
+          explanation: "That's a lossy split, a different problem.",
+        },
+        {
+          text: "Queries return errors",
+          correct: false,
+          explanation: "Queries run fine; bad data simply gets in.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Is the BCNF split of AccountManagers lossless?",
+      options: [
+        {
+          text: "Yes — the shared column AccountManager is the key of ManagerCategory",
+          correct: true,
+          explanation: "The binary rule passes.",
+        },
+        {
+          text: "No — it loses a rule, so it's lossy",
+          correct: false,
+          explanation: "Losing a rule and inventing rows are different problems.",
+        },
+        {
+          text: "Only if each manager has one customer",
+          correct: false,
+          explanation: "The rules guarantee it for any data.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,217 @@
+<Screen layer="intuition" title="A shortcut that goes wrong">
+
+Every split so far kept the data safe: join the new tables back on their shared columns and you get exactly the rows you started with.
+
+Not every split does that. In February, a new staff member at QuantixKart tries a shortcut on the orders sheet:
+
+> "Customers and orders both have a city. Let's split the sheet in two and link them by `CustomerCity`."
+
+- **OrderCities**(OrderID, OrderDate, CustomerCity)
+- **CityCustomers**(CustomerCity, CustomerID, CustomerName, ProductID, Qty)
+
+Both tables look sensible. The trouble only shows when you put them back together. Priya and Karthik both live in **Coimbatore**.
+
+</Screen>
+
+<Screen layer="visual" title="The February sheet" visual={<DatasetTable dataset="febOrders" caption="FebOrders: four order lines" />}>
+
+The sheet has just four order lines:
+
+- Priya (C1) ordered twice: O108 and O111.
+- Karthik (C5), also in Coimbatore, ordered once: O109.
+- Arjun (C2) in Chennai ordered once: O110.
+
+Its key is `{OrderID, ProductID}`, and its rules are the familiar ones: `OrderID → OrderDate, CustomerID` and `CustomerID → CustomerName, CustomerCity`.
+
+</Screen>
+
+<Screen layer="visual" title="Join it back" visual={<SplitJoin split="febLossy" />}>
+
+The console has the original sheet and the two new tables in a real SQLite database, running in your browser.
+
+Press **Run join to rebuild original**. SQL's `NATURAL JOIN` matches rows that share a value in every common column — here only `CustomerCity`.
+
+- Every Coimbatore order is paired with **every** Coimbatore customer line.
+- The join returns **10 rows** for a sheet of **4**. The **6 invented rows** are highlighted.
+
+Look at one: order O109 was Karthik's, yet the join says Priya bought 3 × P1 (pens) in it. These rows are called <TermLink id="spurious-row">spurious rows</TermLink>.
+
+Press **Compare row counts** to see the numbers side by side.
+
+</Screen>
+
+<Screen layer="formal" title="Lossy and lossless">
+
+A split of a table `R` into `R1, R2, …, Rn` is a <TermLink id="decomposition">decomposition</TermLink> when every column of `R` is in at least one of the new tables.
+
+- It is <TermLink id="lossless-join">lossless</TermLink> when, for **every** legal set of rows, joining the projections gives back exactly `R`:
+  `R = π_R1(R) ⋈ π_R2(R) ⋈ … ⋈ π_Rn(R)`
+- Otherwise it is <TermLink id="lossy-decomposition">lossy</TermLink>.
+
+Two things to notice:
+
+1. The join never **loses** an original row — every row of `R` still matches itself. "Lossy" means the extra rows destroy information: you can no longer tell which order belongs to whom.
+2. "For every legal set of rows" is what matters. A split might happen to join back correctly on today's data and still be lossy. You need a test that uses the rules, not the rows — that's lesson 9.2.
+
+</Screen>
+
+<Screen layer="visual" title="The 3NF split joins back exactly" visual={<SplitJoin split="febLossless" />}>
+
+Now the split you already know from Module 7:
+
+- **Orders**(OrderID, OrderDate, CustomerID)
+- **Customers**(CustomerID, CustomerName, CustomerCity)
+- **OrderItems**(OrderID, ProductID, Qty)
+
+Run the join again: **4 rows in, 4 rows back**, nothing invented.
+
+The difference: here the tables meet on **keys**. An order line has one `OrderID`, which has one row in Orders, whose `CustomerID` has one row in Customers. Every match is exactly one row. `CustomerCity` is the key of nothing.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="9.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Arjun is the only Chennai customer. Are any of the invented rows Chennai rows?",
+      options: [
+        {
+          text: "No — one Chennai order meets one Chennai customer line",
+          correct: true,
+          explanation: "Fake rows need two different rows sharing a city on each side.",
+        },
+        {
+          text: "Yes — every city gets fake rows",
+          correct: false,
+          explanation: "A city with one order line pairs it only with itself.",
+        },
+        {
+          text: "Yes — Chennai rows get doubled",
+          correct: false,
+          explanation: "The join removes duplicates; the one real row comes back once.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "A new Coimbatore customer places one order. What happens to the lossy join?",
+      options: [
+        {
+          text: "It invents even more rows",
+          correct: true,
+          explanation:
+            "4 Coimbatore orders × 4 customer lines = 16 Coimbatore rows, 12 of them fake.",
+        },
+        {
+          text: "It becomes lossless",
+          correct: false,
+          explanation: "More data in one city only makes the pairing worse.",
+        },
+        {
+          text: "Nothing changes",
+          correct: false,
+          explanation: "Every new Coimbatore line pairs with every other one.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A decomposition is lossless when joining the new tables always gives back exactly the original rows.",
+    "A lossy split invents spurious rows: the join pairs up rows that never belonged together.",
+    "Splitting on CustomerCity turned 4 February order lines into 10 rows, 6 of them fake.",
+    "Good splits meet on keys, so every match is exactly one row.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Thinking 'lossy' means rows go missing.",
+      fix: "The original rows all come back; the damage is the extra, invented rows.",
+    },
+    {
+      mistake: "Checking a split only against today's rows.",
+      fix: "Data can happen to join back correctly. Use the rules (lesson 9.2) to be sure.",
+    },
+    {
+      mistake: "Linking tables on any column they happen to share.",
+      fix: "Link on a column that is a key on one side, like CustomerID — not on CustomerCity.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Spurious rows are a classic reporting bug: a dashboard joins two tables on a non-key column (a city, a date, a status) and totals come out too high. When a report's sum is mysteriously double or triple, check what the join is matching on.
+
+</InIndustry>
+
+<Quiz
+  id="9.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What makes a decomposition lossless?",
+      options: [
+        {
+          text: "Joining the new tables always gives back exactly the original rows",
+          correct: true,
+          explanation: "That's the definition — for every legal set of rows.",
+        },
+        {
+          text: "Every column appears in some table",
+          correct: false,
+          explanation: "That's needed for any decomposition, lossy ones included.",
+        },
+        {
+          text: "The new tables have fewer rows in total",
+          correct: false,
+          explanation: "Row counts say nothing about whether the join is exact.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why does splitting on CustomerCity go wrong?",
+      options: [
+        {
+          text: "CustomerCity isn't a key on either side, so one city matches many rows on both",
+          correct: true,
+          explanation: "Every Coimbatore order pairs with every Coimbatore customer line.",
+        },
+        {
+          text: "CustomerCity has spaces in it",
+          correct: false,
+          explanation: "The values are fine; the problem is what they decide.",
+        },
+        {
+          text: "SQLite's NATURAL JOIN is buggy",
+          correct: false,
+          explanation: "Any correct join would pair the same rows.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "How many rows did the lossy join return for the 4-line February sheet?",
+      options: [
+        { text: "10", correct: true, explanation: "4 real rows plus 6 spurious ones." },
+        { text: "4", correct: false, explanation: "That's what the 3NF split gives back." },
+        { text: "6", correct: false, explanation: "6 is the number of invented rows." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

@@ -1,0 +1,239 @@
+<Screen layer="intuition" title="Test the rules, not the rows">
+
+Lesson 9.1 found the fake orders by running the join. That only proves the split is lossy **on today's rows**. A split could join back correctly this week and invent orders next week, when a second customer moves to the same city.
+
+So we want a test that uses only the **rules** (the functional dependencies). If the rules guarantee every match is exactly one row, the split is lossless for any data the business can ever have.
+
+There are two tests:
+
+1. A quick one for splits into **two** tables.
+2. The **chase**, which works for any number of tables.
+
+</Screen>
+
+<Screen layer="visual" title="The two-table rule: a lossy split" visual={<BinaryRule split="febLossy" />}>
+
+When a table is split into two, look at the columns they **share**, and compute their closure.
+
+For the city split the only shared column is `CustomerCity`. Step through its closure:
+
+- No rule starts from `CustomerCity`, so `{CustomerCity}⁺ = {CustomerCity}`.
+- It decides neither table completely.
+
+So one city value can match several rows on **both** sides — exactly the fake pairing you saw in the SQL console.
+
+</Screen>
+
+<Screen layer="visual" title="The two-table rule: a lossless split" visual={<BinaryRule split="febCustomers" />}>
+
+Now split the sheet into **Customers**(CustomerID, CustomerName, CustomerCity) and **OrderLines**(OrderID, OrderDate, CustomerID, ProductID, Qty).
+
+- Shared column: `CustomerID`.
+- `{CustomerID}⁺` reaches `CustomerName` and `CustomerCity` — every column of Customers.
+
+So `CustomerID` is a key of Customers. Each order line matches **exactly one** customer row, and the join can't invent anything.
+
+</Screen>
+
+<Screen layer="formal" title="The binary rule">
+
+A decomposition of `R` into two tables `R1` and `R2` is lossless **if and only if** the shared columns are a superkey of one side:
+
+`(R1 ∩ R2) → R1` or `(R1 ∩ R2) → R2`
+
+Check it with closure: compute `(R1 ∩ R2)⁺` and see whether it contains all of `R1` or all of `R2`.
+
+This is why the normalization algorithms are always lossless:
+
+- **2NF / 3NF splits** take a rule `X → Y` out as its own table `(X, Y)`. The shared column is `X`, a key of the new table.
+- **BCNF** splits on a violating `X → Y` into `(X ∪ Y)` and `R − Y`. Again the shared columns are `X`, a key of `(X ∪ Y)`.
+
+For three or more tables you could apply the rule pair by pair in the order the tables were split off — or use the chase, which doesn't care about order.
+
+</Screen>
+
+<Screen layer="visual" title="The chase: a lossy split" visual={<SplitChase split="febLossy" />}>
+
+The <TermLink id="chase">chase</TermLink> builds a small grid called a **tableau**: one row per new table, one column per original column.
+
+- A row gets **a** in the columns its table has: "this value is known from the original row".
+- It gets its own **b** everywhere else: "unknown".
+
+Then it applies the rules. When two tableau rows agree on the left side of a rule, they must agree on its right side too, so their symbols are made equal (an **a** wins).
+
+For the city split there's nothing to do: the rows agree only on `CustomerCity`, and no rule starts there. No row becomes all **a** → **lossy**.
+
+</Screen>
+
+<Screen layer="visual" title="The chase: the 3NF split" visual={<SplitChase split="febLossless" />}>
+
+Three tables now, so three tableau rows. Step through:
+
+- **OrderItems** and **Orders** agree on `OrderID`. By `OrderID → OrderDate, CustomerID`, the OrderItems row gets **a** for `OrderDate` and `CustomerID`.
+- Now OrderItems and **Customers** agree on `CustomerID`. By `CustomerID → CustomerName, CustomerCity`, it gets **a** there too.
+
+The OrderItems row is all **a** — **lossless**. Read it as: starting from one order line, the rules recover every other column of the original row, so the join can't go wrong.
+
+</Screen>
+
+<Screen layer="formal" title="The chase, precisely">
+
+**Input:** a table `R` with rules `F`, and new tables `R1 … Rn`.
+
+1. Build the tableau: row `i` has `a` in each column of `Ri` and `bᵢ` elsewhere.
+2. Repeat until nothing changes: for each rule `X → A` in `F`, if two rows agree on every column of `X`, make them agree on `A` — use `a` if either has it, otherwise one of the `b`s. Change that symbol everywhere in the column.
+3. If some row is all `a`, the decomposition is **lossless**; otherwise it is **lossy**.
+
+The chase always stops, because each change makes the tableau have fewer different symbols. For two tables it gives the same answer as the binary rule.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="9.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "Split the February sheet into OrderInfo(OrderID, OrderDate, CustomerID, CustomerName, CustomerCity) and Items(OrderID, ProductID, Qty). Lossless?",
+      options: [
+        {
+          text: "Yes — {OrderID}⁺ covers every column of OrderInfo",
+          correct: true,
+          explanation:
+            "OrderID → OrderDate, CustomerID, and CustomerID → CustomerName, CustomerCity.",
+        },
+        {
+          text: "No — OrderID isn't the key of the original sheet",
+          correct: false,
+          explanation: "It only needs to be a key of one of the two new tables.",
+        },
+        {
+          text: "No — Items has a composite key",
+          correct: false,
+          explanation: "Composite keys don't make a split lossy.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "In the chase, what does a row of all 'a' mean?",
+      options: [
+        {
+          text: "From one new table's row, the rules recover the whole original row",
+          correct: true,
+          explanation: "So the join can only produce real rows.",
+        },
+        {
+          text: "That table has no key",
+          correct: false,
+          explanation: "The symbols track known values, not keys.",
+        },
+        {
+          text: "The split is lossy",
+          correct: false,
+          explanation: "It's the other way round: all 'a' means lossless.",
+        },
+      ],
+    },
+  ]}
+/>
+
+Want to try your own split? The Playground's **Lossless test** tab runs the chase on any tables you type.
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Test splits with the rules, not today's rows.",
+    "Two tables: lossless exactly when (R1 ∩ R2)⁺ contains all of R1 or all of R2.",
+    "Any number of tables: the chase. Lossless exactly when some tableau row becomes all 'a'.",
+    "2NF, 3NF and BCNF splits are always lossless, because the shared columns are a key of the new table.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Requiring the shared columns to be a key of the original table.",
+      fix: "They only need to decide one whole side of the split.",
+    },
+    {
+      mistake: "Stopping the chase after one pass over the rules.",
+      fix: "Keep going until nothing changes — a later rule can unlock an earlier one.",
+    },
+    {
+      mistake: "Reading a 'b' as a wrong value.",
+      fix: "'b' only means 'not known from this table'. The rules may turn it into 'a'.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+You rarely run the chase by hand at work, but the binary rule is used all the time: "is the column I'm joining on a key of one side?" Database reviewers ask exactly that when a new table is linked to an old one.
+
+</InIndustry>
+
+<Quiz
+  id="9.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "R(A, B, C) with A → B is split into (A, B) and (A, C). Lossless?",
+      options: [
+        { text: "Yes", correct: true, explanation: "Shared {A}, and A → B covers (A, B)." },
+        { text: "No", correct: false, explanation: "{A}⁺ = {A, B} contains all of (A, B)." },
+        { text: "Can't tell without rows", correct: false, explanation: "The rules are enough." },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "R(A, B, C) with A → B is split into (A, B) and (B, C). Lossless?",
+      options: [
+        {
+          text: "No — {B}⁺ = {B} covers neither side",
+          correct: true,
+          explanation: "Like CustomerCity: B decides nothing.",
+        },
+        {
+          text: "Yes — B is shared",
+          correct: false,
+          explanation: "Sharing a column isn't enough.",
+        },
+        {
+          text: "Yes — A → B holds",
+          correct: false,
+          explanation: "The shared column is B, not A.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "When does the chase decide a split is lossy?",
+      options: [
+        {
+          text: "When no rule can change the tableau and no row is all 'a'",
+          correct: true,
+          explanation: "Nothing more can be recovered.",
+        },
+        {
+          text: "As soon as a row contains a 'b'",
+          correct: false,
+          explanation: "Every row starts with 'b's; the rules may remove them.",
+        },
+        {
+          text: "When two rows agree on a column",
+          correct: false,
+          explanation: "That's when a rule may apply, not a verdict.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

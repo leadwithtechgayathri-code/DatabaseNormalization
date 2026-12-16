@@ -291,13 +291,41 @@
     "term": "Dependency preservation",
     "plain": "After splitting, every rule can still be checked inside a single table.",
     "formal": "A decomposition preserves F when the union of F's projections onto the parts implies every dependency in F.",
-    "lesson": "/learn/8/3"
+    "lesson": "/learn/9/3"
   },
   {
     "id": "lossless-join",
     "term": "Lossless join",
     "plain": "Joining the split tables gives back exactly the original rows — nothing lost, nothing invented.",
     "formal": "R1, …, Rn is lossless when every legal instance r equals the natural join of its projections onto R1, …, Rn.",
-    "lesson": "/learn/6/3"
+    "lesson": "/learn/9/1"
+  },
+  {
+    "id": "lossy-decomposition",
+    "term": "Lossy decomposition",
+    "plain": "A split whose tables, joined back, give extra rows that were never in the original.",
+    "formal": "A decomposition R1…Rn of R where π_R1(r) ⋈ … ⋈ π_Rn(r) ≠ r for some legal instance r.",
+    "lesson": "/learn/9/1"
+  },
+  {
+    "id": "spurious-row",
+    "term": "Spurious row",
+    "plain": "A fake row a join invents by pairing rows that never belonged together.",
+    "formal": "A tuple in the join of a decomposition's projections that is not in the original relation.",
+    "lesson": "/learn/9/1"
+  },
+  {
+    "id": "chase",
+    "term": "Chase (tableau test)",
+    "plain": "A grid test that uses the rules to check whether a split can ever invent rows.",
+    "formal": "Build a tableau with one row per decomposed schema (a in its columns, bᵢ elsewhere), equate symbols using the FDs until nothing changes; lossless iff some row becomes all a.",
+    "lesson": "/learn/9/2"
+  },
+  {
+    "id": "fd-projection",
+    "term": "Projection of FDs",
+    "plain": "The rules that still hold inside one smaller table after a split.",
+    "formal": "F restricted to S: all X → Y implied by F with X ∪ Y ⊆ S.",
+    "lesson": "/learn/9/3"
   }
 ]

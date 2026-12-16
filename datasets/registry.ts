@@ -11,6 +11,8 @@ import { febOrders } from "./store/lossySplit";
 import {
   abstractR,
   college,
+  courseTeacherBook,
+  employeeProject,
   employeeSkills,
   flightBookings,
   hospital,
@@ -39,6 +41,8 @@ export const datasets = {
   studentCourses,
   college,
   teaching,
+  employeeProject,
+  courseTeacherBook,
 } satisfies Record<string, Relation>;
 
 export type DatasetName = keyof typeof datasets;

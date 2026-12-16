@@ -10,6 +10,8 @@ const pages = [
   "/learn/4/3",
   "/learn/5/2",
   "/learn/8/3",
+  "/learn/9/1",
+  "/learn/9/2",
   "/playground",
   // Developer gallery: every interactive component (dev server only).
   "/dev/components",
