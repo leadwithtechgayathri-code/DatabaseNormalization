@@ -48,3 +48,28 @@ test("NF detector: a finished 3NF fix has no axe violations", async ({ page }) =
     results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
   ).toEqual([]);
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`SQL console results and chase end have no axe violations (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem(
+        "normlab:v1",
+        JSON.stringify({ state: { theme: t, reduceMotion: true }, version: 0 }),
+      );
+    }, theme);
+    await page.goto("/dev/components");
+    const sql = page.getByRole("region", { name: "SQL console" });
+    await expect(sql.getByText("SQLite is ready")).toBeVisible({ timeout: 30_000 });
+    await sql.getByRole("button", { name: "Run join to rebuild original" }).click();
+    await expect(sql.getByText("6 invented rows")).toBeVisible();
+    const chase = page.getByRole("group", { name: /Lossless-join test for FebOrders/ }).first();
+    await chase.getByRole("button", { name: "Next step" }).click();
+    await expect(chase.getByText("Lossy ✗")).toBeVisible();
+    const results = await new AxeBuilder({ page }).analyze();
+    expect(
+      results.violations.map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+      ),
+    ).toEqual([]);
+  });
+}

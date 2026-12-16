@@ -8,6 +8,10 @@ import { FDGraph } from "@/components/viz/FDGraph";
 import { KeyFinder } from "@/components/viz/KeyFinder";
 import { NFDetector } from "@/components/viz/NFDetector";
 import { DecompositionView } from "@/components/viz/DecompositionView";
+import { ChaseTableau } from "@/components/viz/ChaseTableau";
+import { SQLConsole } from "@/components/viz/SQLConsole";
+import { febOrders, losslessParts, lossyParts } from "@/datasets/store/lossySplit";
+import { projectRows } from "@/engine/integrity";
 import { decomposeBCNF, decompose2NF } from "@/engine/decompose";
 import { orderTableNames } from "@/datasets/store/orders";
 import { accountManagers as amData } from "@/datasets/store/accountManagers";
@@ -49,6 +53,35 @@ export function Gallery() {
         <h1 className="text-3xl font-bold">Component gallery</h1>
         <p className="text-muted">Developer page for checking components on QuantixKart data.</p>
       </div>
+      <Section title="ChaseTableau (February orders, lossy split on CustomerCity)">
+        <ChaseTableau
+          relation={febOrders}
+          parts={lossyParts}
+          label="Lossless-join test for FebOrders, split on CustomerCity"
+        />
+      </Section>
+      <Section title="ChaseTableau (February orders, 3NF split)">
+        <ChaseTableau
+          relation={febOrders}
+          parts={losslessParts}
+          label="Lossless-join test for FebOrders, 3NF split"
+        />
+      </Section>
+      <Section title="SQLConsole (lossy split: invented orders)">
+        <SQLConsole
+          original={{
+            name: febOrders.name,
+            attrs: febOrders.attrs,
+            pk: ["OrderID", "ProductID"],
+            rows: febOrders.rows,
+          }}
+          tables={lossyParts.map((attrs, i) => ({
+            name: `R${i + 1}`,
+            attrs,
+            rows: projectRows(febOrders.rows!, attrs),
+          }))}
+        />
+      </Section>
       <Section title="NFDetector">
         <NFDetector />
       </Section>

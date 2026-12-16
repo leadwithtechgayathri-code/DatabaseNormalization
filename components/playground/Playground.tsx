@@ -1,7 +1,15 @@
 "use client";
 
 import { Component, useId, useMemo, useState, type ReactNode } from "react";
-import { Calculator, KeyRound, ListChecks, Scissors, Sparkles } from "lucide-react";
+import {
+  Calculator,
+  Database,
+  GitMerge,
+  KeyRound,
+  ListChecks,
+  Scissors,
+  Sparkles,
+} from "lucide-react";
 import { detectorPresets, presetById } from "@/datasets/detectorPresets";
 import { decompose2NF, decomposeBCNF, synthesize3NF } from "@/engine/decompose";
 import { parseAttrs, parseFDs } from "@/engine/parse";
@@ -12,11 +20,14 @@ import { KeyFinder } from "@/components/viz/KeyFinder";
 import { NFReport } from "@/components/viz/NFDetector";
 import { DecompositionView } from "@/components/viz/DecompositionView";
 import { MinimalCoverSteps } from "@/components/lesson/presets/closure";
+import { ChaseTableau } from "@/components/viz/ChaseTableau";
+import { SQLConsole } from "@/components/viz/SQLConsole";
+import { candidateKeys } from "@/engine/keys";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { Tabs } from "@/components/ui/Tabs";
 
-type Tool = "closure" | "keys" | "cover" | "nf" | "decompose";
+type Tool = "closure" | "keys" | "cover" | "nf" | "decompose" | "chase" | "sql";
 type Split = "2NF" | "3NF" | "BCNF";
 
 const fdText = (fds: FD[]) => fds.map(fmtFD).join("\n");
@@ -212,6 +223,22 @@ export function Playground() {
                   </>
                 ),
               },
+              {
+                id: "chase",
+                label: (
+                  <>
+                    <GitMerge className="h-4 w-4" aria-hidden /> Lossless test
+                  </>
+                ),
+              },
+              {
+                id: "sql",
+                label: (
+                  <>
+                    <Database className="h-4 w-4" aria-hidden /> SQL
+                  </>
+                ),
+              },
             ]}
           >
             <ToolBoundary key={`${tool}|${relKey}`}>
@@ -226,13 +253,11 @@ export function Playground() {
               {tool === "keys" && <KeyFinder relation={rel!} />}
               {tool === "cover" && <MinimalCoverSteps fds={rel!.fds} />}
               {tool === "decompose" && <DecomposeTool relation={rel!} naming={settings?.naming} />}
+              {tool === "chase" && <ChaseTool relation={rel!} naming={settings?.naming} />}
+              {tool === "sql" && <SQLTool relation={rel!} naming={settings?.naming} />}
             </ToolBoundary>
           </Tabs>
         )}
-        <p className="text-sm text-muted">
-          Coming in the next release: the animated lossless-join test (chase) and an SQL console
-          that runs the joins in your browser.
-        </p>
       </section>
     </div>
   );
@@ -290,4 +315,133 @@ class ToolBoundary extends Component<{ children: ReactNode }, { error: string | 
       this.props.children
     );
   }
+}
+
+type Naming = Parameters<typeof synthesize3NF>[1];
+
+const splitWith = (relation: Relation, split: Split, naming?: Naming) =>
+  (split === "2NF" ? decompose2NF : split === "3NF" ? synthesize3NF : decomposeBCNF)(
+    relation,
+    naming ?? {},
+  ).result.relations;
+
+function SplitPicker({
+  value,
+  onChange,
+  own,
+}: {
+  value: Split | "own";
+  onChange: (v: Split | "own") => void;
+  own?: boolean;
+}) {
+  const options: (Split | "own")[] = own ? ["2NF", "3NF", "BCNF", "own"] : ["2NF", "3NF", "BCNF"];
+  const text = {
+    "2NF": "2NF split",
+    "3NF": "3NF synthesis",
+    BCNF: "BCNF split",
+    own: "Your own split",
+  };
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Which split to use">
+      {options.map((s) => (
+        <Button
+          key={s}
+          aria-pressed={value === s}
+          onClick={() => onChange(s)}
+          className="aria-pressed:border-accent aria-pressed:bg-accent/10"
+        >
+          {text[s]}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+/** The chase on a decomposition from the engine, or on tables the learner types. */
+function ChaseTool({ relation, naming }: { relation: Relation; naming?: Naming }) {
+  const id = useId();
+  const [split, setSplit] = useState<Split | "own">("3NF");
+  const [own, setOwn] = useState(() =>
+    relation.attrs.length > 1
+      ? `${relation.attrs.slice(0, 2).join(", ")}\n${relation.attrs.slice(1).join(", ")}`
+      : relation.attrs.join(", "),
+  );
+  const parts = useMemo(() => {
+    if (split !== "own")
+      return splitWith(relation, split, naming).map((r) => ({ name: r.name, attrs: r.attrs }));
+    return own
+      .split("\n")
+      .map((l) => parseAttrs(l))
+      .filter((a) => a.length)
+      .map((attrs, i) => ({ name: `R${i + 1}`, attrs }));
+  }, [relation, naming, split, own]);
+  const covered = new Set(parts.flatMap((p) => p.attrs));
+  const missing = relation.attrs.filter((a) => !covered.has(a));
+  return (
+    <div className="space-y-3">
+      <SplitPicker value={split} onChange={setSplit} own />
+      {split === "own" && (
+        <>
+          <label htmlFor={`${id}-parts`} className="block text-sm font-semibold">
+            New tables{" "}
+            <span className="font-normal text-muted">
+              (one per line, columns separated by commas)
+            </span>
+          </label>
+          <textarea
+            id={`${id}-parts`}
+            value={own}
+            onChange={(e) => setOwn(e.target.value)}
+            rows={4}
+            spellCheck={false}
+            className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-sm"
+          />
+        </>
+      )}
+      {missing.length ? (
+        <Callout tone="violation" title="Every column must be in some table">
+          Missing: {fmtList(missing)}.
+        </Callout>
+      ) : (
+        <ToolBoundary key={JSON.stringify(parts)}>
+          <ChaseTableau relation={relation} parts={parts} />
+        </ToolBoundary>
+      )}
+    </div>
+  );
+}
+
+/** Load the table and a decomposition into SQLite and join them back. */
+function SQLTool({ relation, naming }: { relation: Relation; naming?: Naming }) {
+  const [split, setSplit] = useState<Split | "own">("3NF");
+  const tables = useMemo(
+    () => (relation.rows ? splitWith(relation, split as Split, naming) : []),
+    [relation, naming, split],
+  );
+  const original = useMemo(
+    () => ({
+      name: relation.name,
+      attrs: relation.attrs,
+      pk: candidateKeys(relation).result[0] ?? [],
+      rows: relation.rows,
+    }),
+    [relation],
+  );
+  if (!relation.rows)
+    return (
+      <Callout tone="info" title="SQL needs sample rows">
+        Pick one of the course tables (and keep its columns and rules) to load its rows into SQLite.
+      </Callout>
+    );
+  return (
+    <div className="space-y-3">
+      <SplitPicker value={split} onChange={setSplit} />
+      <SQLConsole
+        key={split}
+        original={original}
+        tables={tables}
+        label={`SQL console: ${relation.name} after the ${split} split`}
+      />
+    </div>
+  );
 }
