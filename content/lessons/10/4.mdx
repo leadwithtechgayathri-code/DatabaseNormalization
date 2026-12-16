@@ -1,0 +1,166 @@
+<Screen layer="intuition" title="Is there anything above 5NF?">
+
+For the kinds of rules this course uses — functional, multivalued and join dependencies — 5NF is the top: a 5NF table repeats no fact those rules can describe.
+
+Two more names come up in books and interviews. You won't need them to design QuantixKart's database, but it helps to know what they mean.
+
+</Screen>
+
+<Screen layer="formal" title="Sixth Normal Form (6NF)">
+
+A table is in <TermLink id="sixth-normal-form">Sixth Normal Form (6NF)</TermLink> when it can't be split losslessly any further: each table holds a key and **at most one** other column.
+
+Where it's used: data that changes over time. Imagine QuantixKart keeping price **history**:
+
+| ProductID | UnitPrice | ValidFrom  |
+| --------- | --------- | ---------- |
+| P2        | 55        | 2026-01-01 |
+| P2        | 60        | 2026-02-01 |
+
+If the product's name and category changed on different dates, a table with all of them would repeat the price on every name change. 6NF gives each changing column its own history table.
+
+That makes queries very join-heavy, so it's used mainly in data warehouses (for example the "anchor modeling" style), not in everyday OLTP systems.
+
+</Screen>
+
+<Screen layer="formal" title="Domain-Key Normal Form (DKNF)">
+
+A table is in <TermLink id="dknf">Domain-Key Normal Form (DKNF)</TermLink> when **every** rule on it follows from just two things:
+
+- **domains** — what values each column may hold (Qty is a whole number ≥ 1), and
+- **keys**.
+
+So the database can enforce every rule with only type checks and unique keys — no triggers, no checks across rows.
+
+It's an ideal, not a recipe: there's no algorithm that always reaches DKNF, and many real rules (like "an order's total equals the sum of its items") can't be written as domains and keys.
+
+</Screen>
+
+<Screen layer="visual" title="The whole ladder" visual={<NFLadder current="5NF" reached="5NF" />}>
+
+The ladder you've climbed, from Module 5 to here:
+
+- **1NF** — one value per cell, a key exists.
+- **2NF** — no non-key column depends on part of a key.
+- **3NF** — no non-key column depends on another non-key column.
+- **BCNF** — every determinant is a key.
+- **4NF** — every independent list hangs off a key.
+- **5NF** — every lossless split follows from the keys.
+
+Above it: 6NF and DKNF, for awareness.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="10.4-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Where is 6NF mostly used?",
+      options: [
+        {
+          text: "Data warehouses that keep each column's history",
+          correct: true,
+          explanation: "Each changing column gets its own history table.",
+        },
+        {
+          text: "Every order-taking system",
+          correct: false,
+          explanation: "It makes everyday queries too join-heavy.",
+        },
+        { text: "Nowhere", correct: false, explanation: "It's used, just rarely." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "For FDs, MVDs and join dependencies, 5NF is the top of the ladder.",
+    "6NF: each table holds a key and at most one other column — used for column history in warehouses.",
+    "DKNF: every rule follows from domains and keys — an ideal with no general algorithm.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Aiming for 6NF in an order-taking system.",
+      fix: "3NF/BCNF is the usual target there; higher forms are for special cases.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+In interviews, knowing that 4NF is about independent lists and 5NF about three-way rules is usually enough. Most production schemas are designed to 3NF or BCNF, then selectively denormalized — that's Module 11.
+
+</InIndustry>
+
+<TryItElsewhere
+  title="Courses, teachers and books"
+  solution={<NormalizePlayer dataset="courseTeacherBook" target="4NF" />}
+>
+
+A college stores `CourseMaterials(Course, Teacher, Book)`. Each course has several teachers and several recommended books, chosen independently: every teacher of a course uses every book of that course.
+
+Which multivalued dependencies hold? Is the table in BCNF? In 4NF? Decompose it to 4NF.
+
+</TryItElsewhere>
+
+<Quiz
+  id="10.4"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does DKNF ask for?",
+      options: [
+        {
+          text: "Every rule follows from domains and keys",
+          correct: true,
+          explanation: "So type checks and unique keys enforce everything.",
+        },
+        {
+          text: "Every table has one column",
+          correct: false,
+          explanation: "Not even 6NF asks that.",
+        },
+        {
+          text: "No foreign keys",
+          correct: false,
+          explanation: "Foreign keys are unrelated to it.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "A 6NF table holds…",
+      options: [
+        {
+          text: "a key and at most one other column",
+          correct: true,
+          explanation: "It can't be split losslessly any further.",
+        },
+        {
+          text: "six columns",
+          correct: false,
+          explanation: "The number is the level, not a size.",
+        },
+        {
+          text: "no key",
+          correct: false,
+          explanation: "Every table in the ladder has a key.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

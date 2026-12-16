@@ -1,0 +1,209 @@
+<Screen layer="intuition" title="Two lists that don't depend on each other">
+
+QuantixKart now sells products in several colours and sizes. The rule from the catalogue team is simple:
+
+> Every colour of a product comes in every size.
+
+The P4 Backpack comes in **Black** and **Navy**, and in **20 L** and **30 L**. So there are four variants: every colour paired with every size.
+
+Someone stores this in one table, `ProductVariants(ProductID, Color, Size)`. No column decides another — a backpack has many colours and many sizes — so there are **no functional dependencies** at all. The key is all three columns.
+
+That table is in BCNF. And yet something is still stored twice.
+
+</Screen>
+
+<Screen layer="visual" title="Add one colour" visual={<MVDAddColour />}>
+
+The catalogue team adds a new colour, **Maroon**, to the backpack. Press **Add Maroon in 20 L**.
+
+The checker immediately complains: Maroon in 20 L is there, but the rule says every colour comes in every size, so **(P4, Maroon, 30 L)** must exist too.
+
+Add the missing row. Now the table is consistent again — but **one new colour cost two rows**, one per size. The fact "P4 comes in Maroon" is stored twice.
+
+Forget one of those rows and the table says something false: Maroon exists in 20 L but not 30 L.
+
+</Screen>
+
+<Screen layer="formal" title="Multivalued dependency">
+
+What you've just seen is a <TermLink id="multivalued-dependency">multivalued dependency</TermLink> (MVD).
+
+**Plain English:** `X →→ Y` means each `X` has its **own list** of `Y` values, and that list doesn't depend on the other columns.
+
+**Formal:** in a table `R`, `X →→ Y` holds when, for any two rows `t1` and `t2` that agree on `X`, there is also a row `t3` with
+
+- `t3[X] = t1[X]`,
+- `t3[Y] = t1[Y]`,
+- `t3[rest] = t2[rest]` (rest = the columns not in `X` or `Y`).
+
+**Example:** rows (P4, Black, 20 L) and (P4, Navy, 30 L) agree on `ProductID`. So (P4, Black, 30 L) must exist — the colour of one, the size of the other.
+
+For ProductVariants both hold: `ProductID →→ Color` and `ProductID →→ Size`. (They always come in pairs: if `X →→ Y`, then `X →→ rest` too.)
+
+</Screen>
+
+<Screen layer="formal" title="MVDs and FDs">
+
+Every functional dependency is also a multivalued dependency: if `X → Y`, the "list" of `Y` values for each `X` has exactly one item.
+
+An MVD is **trivial** when it can't say anything:
+
+- `Y` is part of `X`, or
+- `X` and `Y` together are all the columns (there is no "rest").
+
+We write MVDs with a double arrow: `ProductID →→ Color`. In the Playground and the engine you can type `ProductID ->> Color`.
+
+Like FDs, MVDs come from **business rules**, not from data. A table might happen to have every colour in every size today; only the catalogue team can say whether that's a rule.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="10.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "The P3 Water Bottle comes in Steel and Blue, in 500 ml and 1 L. The team adds a 750 ml size. How many rows must be added?",
+      options: [
+        {
+          text: "2 — one per colour",
+          correct: true,
+          explanation: "ProductID →→ Size: the new size pairs with every colour.",
+        },
+        {
+          text: "1",
+          correct: false,
+          explanation: "One row would say 750 ml exists in only one colour.",
+        },
+        {
+          text: "4",
+          correct: false,
+          explanation: "Only the new size's rows are new: one per colour.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Does ProductID → Color hold in ProductVariants?",
+      options: [
+        {
+          text: "No — a product has several colours",
+          correct: true,
+          explanation: "It's a multivalued dependency, not a functional one.",
+        },
+        {
+          text: "Yes — ProductID decides Color",
+          correct: false,
+          explanation: "P4 has Black, Navy and Maroon.",
+        },
+        {
+          text: "Only for products with one size",
+          correct: false,
+          explanation: "The number of sizes doesn't matter.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "X →→ Y: each X has its own list of Y values, independent of the other columns.",
+    "ProductVariants has ProductID →→ Color and ProductID →→ Size, and no FDs at all.",
+    "It is in BCNF, yet adding one colour means adding a row for every size.",
+    "Every FD is an MVD; MVDs come from business rules, not from data.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Reading X →→ Y as 'X decides Y'.",
+      fix: "It means X decides the whole list of Y values — there can be many.",
+    },
+    {
+      mistake: "Assuming BCNF means no repetition at all.",
+      fix: "BCNF only looks at FDs. Independent lists in one table still repeat.",
+    },
+    {
+      mistake: "Spotting an MVD from today's data alone.",
+      fix: "Ask whether the lists are independent by rule. Data can only disprove it.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Independent lists are everywhere: product colours and sizes, an employee's skills and languages, a course's teachers and books. In practice they turn up when someone stores two lists "to save a table" — and later finds half-filled combinations.
+
+</InIndustry>
+
+<Quiz
+  id="10.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does ProductID →→ Color mean?",
+      options: [
+        {
+          text: "Each product has its own list of colours, independent of size",
+          correct: true,
+          explanation: "That's an MVD.",
+        },
+        {
+          text: "Each product has exactly one colour",
+          correct: false,
+          explanation: "That would be ProductID → Color.",
+        },
+        {
+          text: "Each colour belongs to one product",
+          correct: false,
+          explanation: "That's Color → ProductID, a different (and false) rule.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Rows (P4, Black, 20 L) and (P4, Navy, 30 L) exist. Which row must also exist?",
+      options: [
+        {
+          text: "(P4, Black, 30 L)",
+          correct: true,
+          explanation: "The colour of the first with the size of the second.",
+        },
+        { text: "(P3, Black, 20 L)", correct: false, explanation: "P3 isn't involved." },
+        { text: "None", correct: false, explanation: "The MVD requires the swapped rows." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which MVD is trivial in ProductVariants(ProductID, Color, Size)?",
+      options: [
+        {
+          text: "ProductID →→ Color, Size",
+          correct: true,
+          explanation: "X and Y together are all the columns.",
+        },
+        {
+          text: "ProductID →→ Color",
+          correct: false,
+          explanation: "It leaves Size as the rest, so it says something.",
+        },
+        {
+          text: "ProductID →→ Size",
+          correct: false,
+          explanation: "It leaves Color as the rest.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

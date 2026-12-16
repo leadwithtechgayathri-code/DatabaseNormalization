@@ -82,6 +82,8 @@ describe("store map stages", () => {
     expect(stageForModule(7, 3).id).toBe("shipments");
     expect(stageForModule(8, 2).id).toBe("shipments");
     expect(stageForModule(8, 3).id).toBe("b2b");
-    expect(stageForModule(12).id).toBe("b2b");
+    expect(stageForModule(10, 1).id).toBe("b2b");
+    expect(stageForModule(10, 2).id).toBe("variants");
+    expect(stageForModule(10, 3).id).toBe("supply");
   });
 });

@@ -7,13 +7,20 @@ import {
   binaryLosslessTest,
   candidateKeys,
   chase,
+  checkMVDOnRows,
+  checkNF,
   closure,
+  decompose4NF,
+  decompose5NF,
+  highestNormalForm,
+  isTrivialMVD,
   isDependencyPreserving,
   joinProjections,
   synthesize3NF,
 } from "@/engine";
 import { getDataset } from "@/datasets/registry";
 import { splits } from "@/datasets/splits";
+import { presetById } from "@/datasets/detectorPresets";
 import { decomposedTables } from "@/components/lesson/presets/normalForms";
 
 const parts = (s: keyof typeof splits) => splits[s].parts.map((p) => p.attrs);
@@ -143,5 +150,73 @@ describe("Module 9 claims", () => {
     expect(isDependencyPreserving(e, p).result.lost).toEqual([
       { lhs: ["EmpID", "ProjID"], rhs: ["Hours"] },
     ]);
+  });
+});
+
+describe("Module 10 claims", () => {
+  const pv = getDataset("productVariants");
+  const sc = getDataset("supplyChain");
+
+  it("10.1: P4 has Black/Navy × 20 L/30 L; no FDs; key is all three; BCNF", () => {
+    const p4 = pv.rows!.filter((r) => r.ProductID === "P4");
+    expect(new Set(p4.map((r) => r.Color))).toEqual(new Set(["Black", "Navy"]));
+    expect(new Set(p4.map((r) => r.Size))).toEqual(new Set(["20 L", "30 L"]));
+    expect(pv.fds).toEqual([]);
+    expect(candidateKeys(pv).result).toEqual([["ProductID", "Color", "Size"]]);
+    expect(checkNF(pv).result.highest).toBe("BCNF");
+  });
+
+  it("10.1: adding Maroon in 20 L requires (P4, Maroon, 30 L); P3 has 2 colours", () => {
+    const p4 = pv.rows!.filter((r) => r.ProductID === "P4");
+    const c = checkMVDOnRows(
+      pv.mvds![0],
+      [...p4, { ProductID: "P4", Color: "Maroon", Size: "20 L" }],
+      pv.attrs,
+    );
+    expect(c.missingRow).toEqual({ ProductID: "P4", Color: "Maroon", Size: "30 L" });
+    expect(new Set(pv.rows!.filter((r) => r.ProductID === "P3").map((r) => r.Color)).size).toBe(2);
+  });
+
+  it("10.1 quiz: ProductID →→ Color, Size is trivial; ProductID →→ Color isn't", () => {
+    expect(isTrivialMVD({ lhs: ["ProductID"], rhs: ["Color", "Size"] }, pv.attrs)).toBe(true);
+    expect(isTrivialMVD(pv.mvds![0], pv.attrs)).toBe(false);
+  });
+
+  it("10.2: 4NF split gives ProductColors and ProductSizes, first violation ProductID →→ Color", () => {
+    const d = decompose4NF(pv, presetById.get("productVariants")!.naming);
+    expect(d.result.relations.map((r) => `${r.name}(${r.attrs.join(", ")})`)).toEqual([
+      "ProductColors(ProductID, Color)",
+      "ProductSizes(ProductID, Size)",
+    ]);
+    expect(d.steps.find((s) => s.kind === "violation")!.title).toMatch(/^ProductID →→ Color/);
+  });
+
+  it("10.3: Shipping has 4 rows, is 4NF not 5NF; each pair invents exactly one row", () => {
+    expect(sc.rows).toHaveLength(4);
+    expect(highestNormalForm(sc).highest).toBe("4NF");
+    const [sp, pw, sw] = sc.jds![0].parts;
+    const one = (a: string[], b: string[]) => joinProjections(sc.rows!, [a, b], sc.attrs).spurious;
+    expect(one(sp, pw)).toEqual([
+      { Supplier: "Malabar Supplies", Product: "Pen", Warehouse: "Chennai" },
+    ]);
+    expect(one(sp, sw)).toHaveLength(1);
+    expect(one(pw, sw)).toHaveLength(1);
+    expect(joinProjections(sc.rows!, [sp, pw, sw], sc.attrs).spurious).toEqual([]);
+  });
+
+  it("10.3: the 5NF split names the three tables", () => {
+    const d = decompose5NF(sc, presetById.get("supplyChain")!.naming);
+    expect(d.result.relations.map((r) => r.name)).toEqual([
+      "SupplierProduct",
+      "ProductWarehouse",
+      "SupplierWarehouse",
+    ]);
+  });
+
+  it("10.4 try it elsewhere: CourseMaterials is BCNF, not 4NF; 4NF gives CourseTeachers and CourseBooks", () => {
+    const ctb = getDataset("courseTeacherBook");
+    expect(highestNormalForm(ctb).highest).toBe("BCNF");
+    const d = decompose4NF(ctb, presetById.get("courseTeacherBook")!.naming);
+    expect(d.result.relations.map((r) => r.name)).toEqual(["CourseTeachers", "CourseBooks"]);
   });
 });

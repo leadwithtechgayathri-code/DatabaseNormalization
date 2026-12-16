@@ -1,0 +1,221 @@
+<Screen layer="intuition" title="A rule about three things at once">
+
+QuantixKart's suppliers ship products to its warehouses. The purchasing team works by this rule:
+
+> If a supplier supplies a product, **and** the supplier serves a warehouse, **and** that warehouse stocks the product, then the supplier ships that product to that warehouse.
+
+The facts live in one table, `Shipping(Supplier, Product, Warehouse)`, with four rows. No column decides another, and no column has an independent list — so it's in **4NF**.
+
+But the rule says the table is fully determined by three **pairs** of facts. Is there a smaller design hiding in it?
+
+</Screen>
+
+<Screen layer="visual" title="Join two, or all three" visual={<JoinPairs dataset="supplyChain" />}>
+
+The three small tables hold the pairs:
+
+- **SupplierProduct** — who supplies what,
+- **ProductWarehouse** — which warehouse stocks what,
+- **SupplierWarehouse** — who serves which warehouse.
+
+Try each button:
+
+- **Any two** tables joined invent a shipment that never happened (highlighted). Two pairs of facts aren't enough to know which combinations are real.
+- **All three** joined give back exactly the four original rows. That's the business rule at work.
+
+</Screen>
+
+<Screen layer="formal" title="Join dependency">
+
+A <TermLink id="join-dependency">join dependency</TermLink> `*(R1, R2, …, Rn)` holds in a table `R` when `R` is **always** exactly the natural join of its projections onto `R1 … Rn`.
+
+For Shipping: `*(Supplier Product; Product Warehouse; Supplier Warehouse)`.
+
+How it relates to what you know:
+
+- A lossless split (Module 9) **is** a join dependency: `*(R1, R2)` says splitting into `R1` and `R2` is lossless.
+- An MVD `X →→ Y` is the two-part join dependency `*(X ∪ Y, R − Y)`.
+- Shipping's join dependency has **three** parts and can't be written as an MVD. No split into two tables is lossless here — you need all three.
+
+Like FDs and MVDs, join dependencies come from business rules. Shipping's comes from the purchasing team's rule.
+
+</Screen>
+
+<Screen layer="formal" title="Fifth Normal Form">
+
+A table is in <TermLink id="fifth-normal-form">Fifth Normal Form (5NF)</TermLink> — also called project-join normal form — when every non-trivial join dependency is **implied by its candidate keys**.
+
+"Implied by the keys" means the split is lossless just because the parts share key columns. The test: keep merging two parts whose shared columns contain a key; if you end up with the whole table, the dependency follows from the keys.
+
+Shipping's only key is all three columns. No two parts share a key, so its join dependency isn't implied by the key → **not in 5NF**.
+
+5NF is the top of the ladder for dependencies of this kind: **5NF implies 4NF**.
+
+</Screen>
+
+<Screen layer="visual" title="The 5NF split" visual={<NFCheck dataset="supplyChain" fix="5NF" />}>
+
+The detector puts Shipping at **4NF, not 5NF**, naming the join dependency.
+
+The fix plays the split:
+
+1. Create **SupplierProduct**, **ProductWarehouse** and **SupplierWarehouse**.
+2. Join each pair: each invents a row.
+3. Join all three: exactly the original.
+
+What the store gains: a new fact ("Malabar Supplies now serves Chennai") is one row in one table, and the shipments that follow from the rule appear automatically in the join.
+
+<StoreMap module={10} lesson={3} />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="10.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Which row does joining SupplierProduct and ProductWarehouse invent?",
+      options: [
+        {
+          text: "Malabar Supplies, Pen, Chennai",
+          correct: true,
+          explanation:
+            "Malabar supplies pens and Chennai stocks pens, but Malabar doesn't serve Chennai.",
+        },
+        {
+          text: "Kongu Traders, Pen, Chennai",
+          correct: false,
+          explanation: "That's a real shipment.",
+        },
+        { text: "None", correct: false, explanation: "Try the button." },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Without the purchasing team's rule, should Shipping be split into three tables?",
+      options: [
+        {
+          text: "No — without the rule, the three-way join isn't guaranteed to be exact",
+          correct: true,
+          explanation: "Join dependencies come from rules, not from today's rows.",
+        },
+        {
+          text: "Yes — the three tables always join back",
+          correct: false,
+          explanation: "Only because of the rule.",
+        },
+        {
+          text: "Yes — smaller tables are always better",
+          correct: false,
+          explanation: "A split must be lossless for every legal set of rows.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A join dependency *(R1 … Rn) says the table is always the join of those projections.",
+    "Shipping has *(Supplier Product; Product Warehouse; Supplier Warehouse) from a business rule.",
+    "5NF: every join dependency follows from the keys. Shipping is in 4NF but not 5NF.",
+    "Any two of the three tables invent rows; all three give back the original.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Splitting a three-column table into three pairs without a rule.",
+      fix: "Without the cyclic business rule, the join invents rows. Check the rule first.",
+    },
+    {
+      mistake: "Thinking two of the three tables are enough.",
+      fix: "Each pair invents rows; the join dependency needs all three parts.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+True 5NF cases are rare in practice — the cyclic rule has to really hold. Where it does (supplier, product, region agreements; agent, company, product sales rights), storing the three pairs avoids keeping every combination by hand.
+
+</InIndustry>
+
+<Quiz
+  id="10.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What does the join dependency on Shipping say?",
+      options: [
+        {
+          text: "Shipping is always the join of its three pairs",
+          correct: true,
+          explanation: "That's what *(…) means.",
+        },
+        {
+          text: "Supplier decides Product",
+          correct: false,
+          explanation: "That would be an FD; there are none.",
+        },
+        {
+          text: "Each supplier has an independent list of products",
+          correct: false,
+          explanation: "That would be an MVD; it doesn't hold here.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why isn't Shipping in 5NF?",
+      options: [
+        {
+          text: "Its join dependency isn't implied by its only key, all three columns",
+          correct: true,
+          explanation: "No two parts share a key.",
+        },
+        {
+          text: "It isn't in 4NF",
+          correct: false,
+          explanation: "It is — no non-trivial MVDs hold.",
+        },
+        {
+          text: "It has three columns",
+          correct: false,
+          explanation: "The column count doesn't decide it.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which is true?",
+      options: [
+        {
+          text: "5NF implies 4NF, which implies BCNF",
+          correct: true,
+          explanation: "Each level includes the ones below.",
+        },
+        {
+          text: "4NF implies 5NF",
+          correct: false,
+          explanation: "Shipping is in 4NF but not 5NF.",
+        },
+        {
+          text: "BCNF implies 4NF",
+          correct: false,
+          explanation: "ProductVariants is in BCNF but not 4NF.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

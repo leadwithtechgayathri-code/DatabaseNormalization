@@ -327,5 +327,47 @@
     "plain": "The rules that still hold inside one smaller table after a split.",
     "formal": "F restricted to S: all X → Y implied by F with X ∪ Y ⊆ S.",
     "lesson": "/learn/9/3"
+  },
+  {
+    "id": "multivalued-dependency",
+    "term": "Multivalued dependency (MVD)",
+    "plain": "X →→ Y: each X has its own list of Y values, independent of the other columns.",
+    "formal": "X →→ Y holds in R if for any tuples t1, t2 agreeing on X there is a t3 with t3[X]=t1[X], t3[Y]=t1[Y] and t3[R−X−Y]=t2[R−X−Y].",
+    "lesson": "/learn/10/1"
+  },
+  {
+    "id": "fourth-normal-form",
+    "term": "Fourth Normal Form (4NF)",
+    "plain": "No table stores two independent lists side by side, unless they hang off a key.",
+    "formal": "For every non-trivial MVD X →→ Y that holds, X is a superkey. Implies BCNF.",
+    "lesson": "/learn/10/2"
+  },
+  {
+    "id": "join-dependency",
+    "term": "Join dependency",
+    "plain": "A rule that the table is always exactly the join of some of its smaller pieces.",
+    "formal": "*(R1, …, Rn) holds in R if every legal instance r equals π_R1(r) ⋈ … ⋈ π_Rn(r).",
+    "lesson": "/learn/10/3"
+  },
+  {
+    "id": "fifth-normal-form",
+    "term": "Fifth Normal Form (5NF)",
+    "plain": "Every way the table can be split without losing information follows from its keys.",
+    "formal": "Project-join normal form: every non-trivial join dependency is implied by the candidate keys. Implies 4NF.",
+    "lesson": "/learn/10/3"
+  },
+  {
+    "id": "sixth-normal-form",
+    "term": "Sixth Normal Form (6NF)",
+    "plain": "Each table holds a key and at most one other column — used to keep column history.",
+    "formal": "R satisfies no non-trivial join dependencies at all (it cannot be losslessly decomposed further).",
+    "lesson": "/learn/10/4"
+  },
+  {
+    "id": "dknf",
+    "term": "Domain-Key Normal Form (DKNF)",
+    "plain": "Every rule can be enforced with just column types and keys.",
+    "formal": "Every constraint on R is a logical consequence of its domain constraints and key constraints.",
+    "lesson": "/learn/10/4"
   }
 ]

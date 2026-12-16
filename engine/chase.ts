@@ -8,7 +8,7 @@
 import type { Attr, Relation, Traced } from "./types";
 import { EngineValidationError } from "./types";
 import { closureSet } from "./closure";
-import { fmtFD, fmtList, fmtSchema, stepper, validateRelation } from "./util";
+import { fmtFD, fmtJD, fmtList, fmtMVD, fmtSchema, stepper, validateRelation } from "./util";
 
 /** Tableau symbol: "a" (distinguished) or "b<row>" (row = 1-based part number). */
 export type ChaseSymbol = string;
@@ -85,6 +85,47 @@ export function chase(rel: Relation, parts: (ChasePart | Attr[])[]): Traced<Chas
     f.rhs.filter((a) => !f.lhs.includes(a)).map((a) => ({ lhs: f.lhs, rhs: [a] })),
   );
 
+  // Multivalued and join dependencies add rows: X →→ Y is the join dependency
+  // *(X ∪ Y, X ∪ rest). Rows the join of the tableau's projections has but the tableau
+  // doesn't are added.
+  const jds = [
+    ...(rel.mvds ?? []).map((m) => ({
+      label: fmtMVD(m),
+      parts: [
+        attrs.filter((a) => m.lhs.includes(a) || m.rhs.includes(a)),
+        attrs.filter((a) => m.lhs.includes(a) || !m.rhs.includes(a)),
+      ],
+    })),
+    ...(rel.jds ?? []).map((j) => ({ label: fmtJD(j), parts: j.parts })),
+  ];
+  const MAX_ROWS = 64;
+  let added = 0;
+  const generate = (parts: Attr[][]): ChaseSymbol[][] => {
+    type P = Map<Attr, ChaseSymbol>;
+    let acc: P[] = [new Map()];
+    for (const part of parts) {
+      const proj = new Map<string, P>();
+      for (const r of T) {
+        const m: P = new Map(part.map((a) => [a, r[col(a)]]));
+        proj.set(part.map((a) => m.get(a)).join("|"), m);
+      }
+      const next: P[] = [];
+      for (const left of acc)
+        for (const right of proj.values())
+          if ([...right].every(([a, v]) => !left.has(a) || left.get(a) === v))
+            next.push(new Map([...left, ...right]));
+      acc = next;
+    }
+    const have = new Set(T.map((r) => r.join("|")));
+    const out = new Map<string, ChaseSymbol[]>();
+    for (const m of acc) {
+      const row = attrs.map((a) => m.get(a)!);
+      const k = row.join("|");
+      if (!have.has(k)) out.set(k, row);
+    }
+    return [...out.values()];
+  };
+
   let changedAny = true;
   while (changedAny && fullRow() === null) {
     changedAny = false;
@@ -131,6 +172,32 @@ export function chase(rel: Relation, parts: (ChasePart | Attr[])[]): Traced<Chas
       }
       if (fullRow() !== null) break;
     }
+    if (changedAny || fullRow() !== null) continue;
+    for (const jd of jds) {
+      const fresh = generate(jd.parts).slice(0, MAX_ROWS - T.length);
+      if (!fresh.length) continue;
+      const first = T.length;
+      for (const row of fresh) {
+        T.push(row);
+        named.push({ name: `new ${++added}`, attrs: [] });
+      }
+      changedAny = true;
+      const full = fullRow();
+      push({
+        kind: "chase-equate",
+        title: `Apply ${jd.label}`,
+        reason:
+          `${jd.label} says that whenever rows match on the shared columns of ${jd.parts.map((p) => `{${fmtList(p)}}`).join(" and ")}, ` +
+          `their combination is a row too. That adds ${fresh.length} row${fresh.length === 1 ? "" : "s"} to the tableau` +
+          (full !== null ? `, and row ${named[full].name} is all “a”s.` : "."),
+        highlight: { tone: full !== null ? "fixed" : "info" },
+        snapshot: snap(
+          fresh.flatMap((_, i) => attrs.map((__, c) => [first + i, c] as [number, number])),
+        ),
+      });
+      if (full !== null || T.length >= MAX_ROWS) break;
+    }
+    if (T.length >= MAX_ROWS) break;
   }
 
   const full = fullRow();

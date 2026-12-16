@@ -34,6 +34,7 @@ import {
   LostRuleDemo,
 } from "./presets/normalForms";
 import { SplitJoin, SplitChase, BinaryRule, PreservationCompare } from "./presets/decompositions";
+import { MVDAddColour, JoinPairs } from "./presets/beyondBCNF";
 
 export const lessonComponents = {
   Screen,
@@ -78,4 +79,6 @@ export const lessonComponents = {
   SplitChase,
   BinaryRule,
   PreservationCompare,
+  MVDAddColour,
+  JoinPairs,
 };

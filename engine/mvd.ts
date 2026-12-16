@@ -260,7 +260,9 @@ export function decompose4NF(rel: Relation, opts: NamingOptions = {}): Traced<De
     push({
       kind: "violation",
       title: `${label} breaks 4NF in ${t.name}`,
-      reason: `${fmtSet(X)} is not a key of ${t.name}, yet it decides ${fmtSet(Y)} on its own — so those values get repeated for every combination of the other columns.`,
+      reason: label.includes("→→")
+        ? `${fmtSet(X)} is not a key of ${t.name}, yet each ${fmtList(X)} has its own list of ${fmtList(Y)}, independent of the other columns — so every value in that list is repeated for every combination of the others.`
+        : `${fmtSet(X)} is not a key of ${t.name}, yet it decides ${fmtSet(Y)} on its own — so those values get repeated for every combination of the other columns.`,
       highlight: { attrs: [...X, ...Y], relations: [t.name], tone: "violation" },
       snapshot: snap(tables),
     });

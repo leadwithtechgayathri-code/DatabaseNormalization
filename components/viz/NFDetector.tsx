@@ -11,9 +11,10 @@ import {
   type NamingOptions,
 } from "@/engine/decompose";
 import { to1NF, type To1NFOptions, type To1NFSnapshot } from "@/engine/oneNF";
+import { decompose4NF, decompose5NF, highestNormalForm } from "@/engine/mvd";
 import { parseAttrs, parseFDs } from "@/engine/parse";
 import type { FD, Relation, Tone, Traced } from "@/engine/types";
-import { fmtFD, fmtList, fmtSet } from "@/engine/util";
+import { fmtFD, fmtJD, fmtList, fmtMVD, fmtSet } from "@/engine/util";
 import { detectorPresets, presetById, type DetectorPreset } from "@/datasets/detectorPresets";
 import { NFLadder, type LadderLevel, type LevelStatus } from "@/components/lesson/NFLadder";
 import { Button } from "@/components/ui/Button";
@@ -41,7 +42,8 @@ const violationLabel: Record<Violation["kind"], string> = {
   "non-key-determinant": "Not a key",
 };
 
-type Target = Exclude<NormalForm, "UNF">;
+export type FixTarget = Exclude<NormalForm, "UNF"> | "4NF" | "5NF";
+type Target = FixTarget;
 
 export interface NFDetectorProps {
   /** Preset ids to offer (default: all). */
@@ -215,18 +217,51 @@ export function NFReport({
   const [fix, setFix] = useState<Target | null>(initialFix);
   const report = useMemo(() => {
     try {
-      return { ok: checkNF(rel).result } as const;
+      const declared = Boolean(rel.mvds?.length || rel.jds?.length);
+      return { ok: checkNF(rel).result, full: declared ? highestNormalForm(rel) : null } as const;
     } catch (e) {
       return { error: (e as Error).message } as const;
     }
   }, [rel]);
   const nf = "ok" in report ? report.ok : null;
+  const full = "ok" in report ? report.full : null;
   const status: Partial<Record<LadderLevel, LevelStatus>> = {};
+  const bcnf = nf?.highest === "BCNF";
+  const in4 = bcnf && full ? full.fourNF.inFourNF : false;
+  const in5 = in4 && full ? full.fiveNF.inFiveNF : false;
   if (nf) {
     for (const lvl of CHECKED) status[lvl] = rank(nf.highest) >= rank(lvl) ? "met" : "not-met";
-    status["4NF"] = "unchecked";
-    status["5NF"] = "unchecked";
+    status["4NF"] = full ? (in4 ? "met" : "not-met") : "unchecked";
+    status["5NF"] = full ? (in5 ? "met" : "not-met") : "unchecked";
   }
+  const highest = !nf ? null : !bcnf || !full ? nf.highest : in5 ? "5NF" : in4 ? "4NF" : "BCNF";
+  const next = highest === "BCNF" ? "4NF" : highest === "4NF" ? "5NF" : null;
+  const top = full ? highest === "5NF" : bcnf;
+  const extra = full
+    ? [
+        ...full.fourNF.violations
+          .filter((v) => v.kind === "mvd")
+          .map((v) => ({
+            nf: "4NF",
+            label: "Multivalued",
+            text: fmtMVD(v.mvd!),
+            reason: v.reason,
+          })),
+        ...full.fiveNF.violations.map((v) => ({
+          nf: "5NF",
+          label: "Join dependency",
+          text: fmtJD(v.jd),
+          reason: v.reason,
+        })),
+      ]
+    : [];
+  const fixTargets: Target[] = !nf
+    ? []
+    : [
+        ...CHECKED.filter((t) => rank(t) > rank(nf.highest)),
+        ...(full && !in4 ? (["4NF"] as const) : []),
+        ...(full?.fiveNF.violations.length && !in5 ? (["5NF"] as const) : []),
+      ].filter((t) => !fixLevels || fixLevels.includes(t));
   return (
     <div className="space-y-5">
       <div className="space-y-4" aria-live="polite">
@@ -241,21 +276,24 @@ export function NFReport({
               <NFLadder status={status} label={`Normal forms of ${rel.name}`} />
             </div>
             <Callout
-              tone={nf.highest === "BCNF" ? "fixed" : "info"}
+              tone={top ? "fixed" : "info"}
               title={
                 nf.highest === "UNF"
                   ? `${rel.name} is not even in 1NF`
-                  : `${rel.name} is in ${nf.highest}${nf.highest === "BCNF" ? "" : `, not ${CHECKED[rank(nf.highest)]}`}`
+                  : `${rel.name} is in ${highest}${top ? "" : `, not ${next ?? CHECKED[rank(nf.highest)]}`}`
               }
             >
               Candidate key{nf.keys.length === 1 ? "" : "s"}:{" "}
-              {nf.keys.map((k) => fmtSet(k)).join(", ")}. Prime attributes: {fmtSet(nf.prime)}. (4NF
-              and 5NF need multivalued dependencies, which this checker doesn&apos;t look at yet.)
+              {nf.keys.map((k) => fmtSet(k)).join(", ")}. Prime attributes: {fmtSet(nf.prime)}.{" "}
+              {full
+                ? `Declared: ${[...(rel.mvds ?? []).map(fmtMVD), ...(rel.jds ?? []).map(fmtJD)].join("; ")}.`
+                : "4NF and 5NF depend on multivalued and join dependencies; none are declared for this table."}
             </Callout>
-            {nf.violations.length > 0 && (
+            {nf.violations.length + (bcnf ? extra.length : 0) > 0 && (
               <div>
                 <h3 className="text-sm font-semibold">
-                  {nf.violations.length} problem{nf.violations.length === 1 ? "" : "s"} found
+                  {nf.violations.length + (bcnf ? extra.length : 0)} problem
+                  {nf.violations.length + (bcnf ? extra.length : 0) === 1 ? "" : "s"} found
                 </h3>
                 <ul className="mt-2 space-y-2">
                   {nf.violations.map((v, i) => (
@@ -268,33 +306,42 @@ export function NFReport({
                       <p className="mt-1.5">{v.reason}</p>
                     </li>
                   ))}
+                  {bcnf &&
+                    extra.map((v, i) => (
+                      <li key={`x${i}`} className="rounded-lg border border-border p-3 text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <ToneBadge tone="violation" label={v.label} />
+                          <span className="text-xs font-semibold text-muted">breaks {v.nf}</span>
+                          <code className="font-mono font-semibold">{v.text}</code>
+                        </div>
+                        <p className="mt-1.5">{v.reason}</p>
+                      </li>
+                    ))}
                 </ul>
               </div>
             )}
           </>
         )}
       </div>
-      {nf && nf.highest !== "BCNF" && fixLevels?.length !== 0 && (
+      {nf && fixTargets.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold">Fix it step by step:</span>
-          {CHECKED.filter((t) => rank(t) > rank(nf.highest))
-            .filter((t) => !fixLevels || fixLevels.includes(t))
-            .map((t) => {
-              const needs1NF = nf.highest === "UNF" && t !== "1NF";
-              const cant1NF = t === "1NF" && !rel.rows?.length;
-              return (
-                <Button
-                  key={t}
-                  variant={fix === t ? "primary" : "secondary"}
-                  disabled={needs1NF || cant1NF}
-                  onClick={() => setFix(t)}
-                  aria-pressed={fix === t}
-                >
-                  <Wand2 className="h-4 w-4" aria-hidden />
-                  to {t}
-                </Button>
-              );
-            })}
+          {fixTargets.map((t) => {
+            const needs1NF = nf.highest === "UNF" && t !== "1NF";
+            const cant1NF = t === "1NF" && !rel.rows?.length;
+            return (
+              <Button
+                key={t}
+                variant={fix === t ? "primary" : "secondary"}
+                disabled={needs1NF || cant1NF}
+                onClick={() => setFix(t)}
+                aria-pressed={fix === t}
+              >
+                <Wand2 className="h-4 w-4" aria-hidden />
+                to {t}
+              </Button>
+            );
+          })}
           {nf.highest === "UNF" && (
             <span className="text-xs text-muted">Bring it to 1NF first, then go further.</span>
           )}
@@ -332,7 +379,11 @@ export function FixPlayer({
           ? decompose2NF(relation, naming)
           : target === "3NF"
             ? synthesize3NF(relation, naming)
-            : decomposeBCNF(relation, naming);
+            : target === "BCNF"
+              ? decomposeBCNF(relation, naming)
+              : target === "4NF"
+                ? decompose4NF(relation, naming)
+                : decompose5NF(relation, naming);
       return { kind: "split", trace };
     } catch (e) {
       return { kind: "error", error: (e as Error).message };
@@ -346,7 +397,11 @@ export function FixPlayer({
         ? "Remove partial dependencies"
         : target === "3NF"
           ? "3NF synthesis from a minimal cover"
-          : "Split on each determinant that isn't a key";
+          : target === "BCNF"
+            ? "Split on each determinant that isn't a key"
+            : target === "4NF"
+              ? "Split off each multivalued dependency"
+              : "Split along the join dependency";
 
   return (
     <section

@@ -66,6 +66,39 @@ const b2b: MapTable[] = [
   },
 ];
 
+/** Module 10.2: product colours and sizes after 4NF. */
+const variants: MapTable[] = [
+  {
+    name: "ProductColors",
+    attrs: ["ProductID", "Color"],
+    pk: ["ProductID", "Color"],
+    fks: [{ attrs: ["ProductID"], references: "Products" }],
+  },
+  {
+    name: "ProductSizes",
+    attrs: ["ProductID", "Size"],
+    pk: ["ProductID", "Size"],
+    fks: [{ attrs: ["ProductID"], references: "Products" }],
+  },
+];
+
+/** Module 10.3: the supplier–product–warehouse rule after 5NF. */
+const supply: MapTable[] = [
+  { name: "SupplierProduct", attrs: ["Supplier", "Product"], pk: ["Supplier", "Product"], fks: [] },
+  {
+    name: "ProductWarehouse",
+    attrs: ["Product", "Warehouse"],
+    pk: ["Product", "Warehouse"],
+    fks: [],
+  },
+  {
+    name: "SupplierWarehouse",
+    attrs: ["Supplier", "Warehouse"],
+    pk: ["Supplier", "Warehouse"],
+    fks: [],
+  },
+];
+
 export const storeStages: StoreStage[] = [
   {
     id: "sheet",
@@ -112,6 +145,20 @@ export const storeStages: StoreStage[] = [
     module: 8,
     lesson: 3,
     tables: [...final, ...shipping, ...b2b],
+  },
+  {
+    id: "variants",
+    label: "+ product colours and sizes (4NF)",
+    module: 10,
+    lesson: 2,
+    tables: [...final, ...shipping, ...b2b, ...variants],
+  },
+  {
+    id: "supply",
+    label: "+ suppliers and warehouses (5NF)",
+    module: 10,
+    lesson: 3,
+    tables: [...final, ...shipping, ...b2b, ...variants, ...supply],
   },
 ];
 

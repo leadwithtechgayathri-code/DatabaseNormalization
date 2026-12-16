@@ -43,3 +43,42 @@ describe("binaryLosslessTest", () => {
     expect(() => binaryLosslessTest(R(""), ["A"], ["B"])).toThrow(/leave out C/);
   });
 });
+
+describe("chase with multivalued and join dependencies", () => {
+  it("the 4NF split of ProductVariants is lossless; splitting on Color is not", async () => {
+    const { productVariants } = await import("@/datasets/store/productVariants");
+    const good = chase(productVariants, [
+      ["ProductID", "Color"],
+      ["ProductID", "Size"],
+    ]);
+    expect(good.result.lossless).toBe(true);
+    expect(good.steps.some((s) => s.title === "Apply ProductID →→ Color")).toBe(true);
+    expect(
+      chase(productVariants, [
+        ["ProductID", "Color"],
+        ["Color", "Size"],
+      ]).result.lossless,
+    ).toBe(false);
+  });
+  it("the 5NF split of Shipping is lossless; any two parts are not", async () => {
+    const { supplyChain } = await import("@/datasets/store/supplyChain");
+    const parts = supplyChain.jds[0].parts;
+    expect(chase(supplyChain, parts).result.lossless).toBe(true);
+    expect(
+      chase(supplyChain, [
+        ["Supplier", "Product"],
+        ["Product", "Warehouse"],
+      ]).result.lossless,
+    ).toBe(false);
+  });
+  it("without the declared dependency the same split is lossy", async () => {
+    const { productVariants } = await import("@/datasets/store/productVariants");
+    const plain = { ...productVariants, mvds: [] };
+    expect(
+      chase(plain, [
+        ["ProductID", "Color"],
+        ["ProductID", "Size"],
+      ]).result.lossless,
+    ).toBe(false);
+  });
+});

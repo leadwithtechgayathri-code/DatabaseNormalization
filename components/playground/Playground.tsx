@@ -72,6 +72,9 @@ export function Playground() {
       attrs,
       fds,
       rows: same ? p!.relation.rows : undefined,
+      // Multivalued and join dependencies come only from the course tables.
+      ...(same && p!.relation.mvds ? { mvds: p!.relation.mvds } : {}),
+      ...(same && p!.relation.jds ? { jds: p!.relation.jds } : {}),
     };
     try {
       validateRelation(relation);

@@ -12,6 +12,7 @@ const pages = [
   "/learn/8/3",
   "/learn/9/1",
   "/learn/9/2",
+  "/learn/10/1",
   "/playground",
   // Developer gallery: every interactive component (dev server only).
   "/dev/components",
@@ -72,6 +73,33 @@ for (const theme of ["light", "dark"] as const) {
       results.violations.map(
         (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
       ),
+    ).toEqual([]);
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`4NF fix and join pairs have no axe violations (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem(
+        "normlab:v1",
+        JSON.stringify({ state: { theme: t, reduceMotion: true }, version: 0 }),
+      );
+    }, theme);
+    await page.goto("/learn/10/2");
+    await page.getByRole("button", { name: /^Next:/ }).click();
+    await page.getByRole("button", { name: "to 4NF" }).click();
+    await expect(page.getByRole("region", { name: /Fix ProductVariants to 4NF/ })).toBeVisible();
+    const fix = await new AxeBuilder({ page }).analyze();
+    expect(
+      fix.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+    ).toEqual([]);
+    await page.goto("/learn/10/3");
+    await page.getByRole("button", { name: /^Next:/ }).click();
+    await page.getByRole("button", { name: "Join all three" }).click();
+    await expect(page.getByText("Exactly the original rows")).toBeVisible();
+    const joins = await new AxeBuilder({ page }).analyze();
+    expect(
+      joins.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
     ).toEqual([]);
   });
 }

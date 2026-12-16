@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { AnimatedTable } from "@/components/viz/AnimatedTable";
 import { AnomalySimulator } from "@/components/viz/AnomalySimulator";
-import { FixPlayer, NFReport } from "@/components/viz/NFDetector";
+import { FixPlayer, NFReport, type FixTarget } from "@/components/viz/NFDetector";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { ToneBadge } from "@/components/ui/ToneBadge";
@@ -30,7 +30,7 @@ import { to1NF } from "@/engine/oneNF";
 import type { Relation, Row } from "@/engine/types";
 import { fmtFD, fmtSchema } from "@/engine/util";
 
-type Target = "1NF" | "2NF" | "3NF" | "BCNF";
+type Target = FixTarget;
 type SplitTarget = "2NF" | "3NF" | "BCNF";
 
 const settingsFor = (dataset: DatasetName) => presetById.get(dataset);

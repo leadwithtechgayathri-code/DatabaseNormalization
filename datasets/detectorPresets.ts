@@ -10,9 +10,14 @@ import { customerPhones, expandAddress } from "./store/customerPhones";
 import { customerContacts } from "./store/customers";
 import { shipments } from "./store/shipments";
 import { accountManagers } from "./store/accountManagers";
+import { productVariants, variantTableNames } from "./store/productVariants";
+import { supplyChain, supplyTableNames } from "./store/supplyChain";
+import { febOrders } from "./store/lossySplit";
 import {
   abstractR,
   college,
+  courseTeacherBook,
+  employeeProject,
   employeeSkills,
   flightBookings,
   hospital,
@@ -77,6 +82,29 @@ export const detectorPresets: DetectorPreset[] = [
     naming: { names: { AccountManager: "ManagerCategory" }, remainderName: "CustomerManager" },
   },
   {
+    id: "febOrders",
+    label: "February orders (lossy split example)",
+    group: "store",
+    relation: febOrders,
+    naming: {
+      names: { OrderID: "Orders", CustomerID: "Customers", "OrderID, ProductID": "OrderItems" },
+    },
+  },
+  {
+    id: "productVariants",
+    label: "Product colours and sizes",
+    group: "store",
+    relation: productVariants,
+    naming: variantTableNames,
+  },
+  {
+    id: "supplyChain",
+    label: "Supplier, product, warehouse",
+    group: "store",
+    relation: supplyChain,
+    naming: supplyTableNames,
+  },
+  {
     id: "library",
     label: "Library loans",
     group: "elsewhere",
@@ -120,6 +148,23 @@ export const detectorPresets: DetectorPreset[] = [
     group: "elsewhere",
     relation: teaching,
     naming: { names: { Instructor: "InstructorCourse" }, remainderName: "StudentInstructor" },
+  },
+  {
+    id: "employeeProject",
+    label: "Employees and projects",
+    group: "elsewhere",
+    relation: employeeProject,
+    naming: {
+      names: { EmpID: "Employees", ProjID: "Projects", "EmpID, ProjID": "Assignments" },
+      remainderName: "Assignments",
+    },
+  },
+  {
+    id: "courseTeacherBook",
+    label: "Course, teacher, book",
+    group: "elsewhere",
+    relation: courseTeacherBook,
+    naming: { names: { "Course, Teacher": "CourseTeachers", "Course, Book": "CourseBooks" } },
   },
 ];
 

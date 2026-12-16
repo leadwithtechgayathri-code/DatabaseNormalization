@@ -1,0 +1,190 @@
+<Screen layer="intuition" title="Give each list its own table">
+
+The fix for two independent lists is what you'd do on paper: write them separately.
+
+- One list of each product's **colours**.
+- One list of each product's **sizes**.
+
+Adding Maroon is then one row in the colours list. Every variant can still be rebuilt by pairing each colour with each size.
+
+</Screen>
+
+<Screen layer="visual" title="Check ProductVariants" visual={<NFCheck dataset="productVariants" />}>
+
+The detector now knows about multivalued dependencies:
+
+- **BCNF ✓** — there are no functional dependencies to break it.
+- **4NF ✗** — `ProductID →→ Color` and `ProductID →→ Size`, while `{ProductID}` isn't a key.
+
+Press **to 4NF** to see the fix step by step.
+
+</Screen>
+
+<Screen layer="formal" title="Fourth Normal Form">
+
+A table is in <TermLink id="fourth-normal-form">Fourth Normal Form (4NF)</TermLink> when, for every non-trivial multivalued dependency `X →→ Y`, `X` is a superkey.
+
+Since every FD is also an MVD, this includes the BCNF rule: **4NF implies BCNF**.
+
+**Decomposition**, like BCNF's:
+
+1. Find a non-trivial `X →→ Y` in a table where `X` isn't a superkey.
+2. Split it into `(X ∪ Y)` and `(R − Y)`.
+3. Repeat on the new tables.
+
+The split is always **lossless**: `X →→ Y` is exactly the condition that joining the two parts on `X` rebuilds every row. (For FDs, the binary rule from 9.2 said the same thing.)
+
+</Screen>
+
+<Screen layer="visual" title="The 4NF tables" visual={<NormalizePlayer dataset="productVariants" target="4NF" />}>
+
+Step through the split:
+
+1. `ProductID →→ Color` breaks 4NF.
+2. **ProductColors**(ProductID, Color) — each colour once per product.
+3. **ProductSizes**(ProductID, Size) — each size once per product.
+
+Each is keyed by both its columns, and in each the MVD has become trivial. Adding Maroon is now **one** row in ProductColors.
+
+<StoreMap module={10} lesson={2} />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="10.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "After the split, the backpack has 3 colours and 2 sizes. How many rows across ProductColors and ProductSizes (for P4)?",
+      options: [
+        { text: "5 (3 + 2)", correct: true, explanation: "Each list stored once." },
+        { text: "6 (3 × 2)", correct: false, explanation: "That's the one-table version." },
+        { text: "3", correct: false, explanation: "The sizes need rows too." },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Is a table in 4NF always in BCNF?",
+      options: [
+        {
+          text: "Yes — every FD is an MVD, so 4NF includes the BCNF rule",
+          correct: true,
+          explanation: "4NF is strictly stronger.",
+        },
+        {
+          text: "No — they check different things",
+          correct: false,
+          explanation: "4NF checks MVDs, and FDs are MVDs.",
+        },
+        {
+          text: "Only if it has no MVDs",
+          correct: false,
+          explanation: "It holds in every case.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "4NF: for every non-trivial X →→ Y, X is a superkey.",
+    "4NF implies BCNF, because every FD is an MVD.",
+    "Split on X →→ Y into (X ∪ Y) and (R − Y); the split is always lossless.",
+    "ProductVariants → ProductColors(ProductID, Color) and ProductSizes(ProductID, Size).",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Splitting two lists that really depend on each other.",
+      fix: "If some colours only come in some sizes, the variants table is the fact — keep it.",
+    },
+    {
+      mistake: "Stopping at BCNF because there are no FDs.",
+      fix: "With independent lists in one table, check the MVDs too.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Real catalogues often break the "every colour in every size" rule — a size gets discontinued in one colour. Then the variants table is the true fact and stays (each row is a real SKU with its own stock). Use 4NF when the lists truly are independent, like a product's tags and its photos.
+
+</InIndustry>
+
+<Quiz
+  id="10.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why isn't ProductVariants in 4NF?",
+      options: [
+        {
+          text: "ProductID →→ Color holds and ProductID isn't a key",
+          correct: true,
+          explanation: "A non-trivial MVD from a non-key.",
+        },
+        {
+          text: "It isn't in BCNF",
+          correct: false,
+          explanation: "It is — it has no FDs.",
+        },
+        {
+          text: "It has a composite key",
+          correct: false,
+          explanation: "Composite keys are fine.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which tables does 4NF produce?",
+      options: [
+        {
+          text: "ProductColors(ProductID, Color) and ProductSizes(ProductID, Size)",
+          correct: true,
+          explanation: "One per independent list.",
+        },
+        {
+          text: "Colors(Color) and Sizes(Size)",
+          correct: false,
+          explanation: "That loses which product has which colour.",
+        },
+        {
+          text: "It stays one table",
+          correct: false,
+          explanation: "That's the BCNF answer.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Is the 4NF split lossless?",
+      options: [
+        {
+          text: "Yes — joining on ProductID pairs every colour with every size, which is the rule",
+          correct: true,
+          explanation: "The MVD guarantees it.",
+        },
+        {
+          text: "No — the join creates new combinations",
+          correct: false,
+          explanation: "Those combinations were already in the table, by the rule.",
+        },
+        { text: "Only for P4", correct: false, explanation: "It holds for every product." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

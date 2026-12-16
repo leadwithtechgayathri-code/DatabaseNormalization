@@ -115,11 +115,11 @@ export const course: ModuleMeta[] = [
     ["The lossless-join test", 15, ["9.1", "3.3"]],
     ["Dependency preservation", 12, ["9.2", "8.3"]],
   ]),
-  mod(10, "Beyond BCNF", "Multivalued and join dependencies.", false, [
-    ["Multivalued dependencies", 12],
-    ["Fourth Normal Form", 12],
-    ["Join dependencies and 5NF", 15],
-    ["6NF and DKNF (awareness)", 6],
+  mod(10, "Beyond BCNF", "Multivalued and join dependencies.", true, [
+    ["Multivalued dependencies", 12, ["8.1", "2.1"]],
+    ["Fourth Normal Form", 12, ["10.1", "9.2"]],
+    ["Join dependencies and 5NF", 15, ["10.2", "9.1"]],
+    ["6NF and DKNF (awareness)", 6, ["10.3"]],
   ]),
   mod(11, "Normalization in industry", "When to normalize, when to denormalize.", false, [
     ["OLTP vs read-heavy", 10],
