@@ -369,5 +369,61 @@
     "plain": "Every rule can be enforced with just column types and keys.",
     "formal": "Every constraint on R is a logical consequence of its domain constraints and key constraints.",
     "lesson": "/learn/10/4"
+  },
+  {
+    "id": "oltp",
+    "term": "OLTP (online transaction processing)",
+    "plain": "The day-to-day work of an app: many small reads and writes, like placing an order or updating an address.",
+    "formal": "A workload of many short transactions that each read or change a few rows; correctness of every write matters most.",
+    "lesson": "/learn/11/1"
+  },
+  {
+    "id": "olap",
+    "term": "OLAP (online analytical processing)",
+    "plain": "Reporting and analysis: few, big read-only questions over lots of rows, like 'sales by category this year'.",
+    "formal": "A workload of complex, mostly read-only queries that aggregate large amounts of historical data.",
+    "lesson": "/learn/11/1"
+  },
+  {
+    "id": "denormalization",
+    "term": "Denormalization",
+    "plain": "Deliberately storing a fact more than once (or a computed value) to make reads faster.",
+    "formal": "Adding redundancy to a normalized schema — copied or derived columns, or pre-joined tables — accepting the update anomalies it reintroduces and managing them.",
+    "lesson": "/learn/11/1"
+  },
+  {
+    "id": "trigger",
+    "term": "Trigger",
+    "plain": "A small piece of SQL the database runs by itself whenever rows are inserted, updated or deleted.",
+    "formal": "A stored procedure bound to a table event (INSERT, UPDATE, DELETE) that runs automatically, often used to keep derived data in sync.",
+    "lesson": "/learn/11/2"
+  },
+  {
+    "id": "star-schema",
+    "term": "Star schema",
+    "plain": "A reporting design: one big table of events in the middle, small descriptive tables around it.",
+    "formal": "A schema with a central fact table whose foreign keys reference denormalized dimension tables.",
+    "lesson": "/learn/11/3"
+  },
+  {
+    "id": "fact-table",
+    "term": "Fact table",
+    "plain": "The table of things that happened — one row per sale, with the numbers you add up.",
+    "formal": "The central table of a star schema holding measures (e.g. quantity, amount) and foreign keys to dimensions, at a declared grain.",
+    "lesson": "/learn/11/3"
+  },
+  {
+    "id": "dimension-table",
+    "term": "Dimension table",
+    "plain": "A table that describes the 'who, what, when' of each fact — products, customers, dates.",
+    "formal": "A table referenced by a fact table, holding descriptive attributes used to filter and group; usually denormalized.",
+    "lesson": "/learn/11/3"
+  },
+  {
+    "id": "index",
+    "term": "Index",
+    "plain": "A sorted lookup list the database keeps so it can find rows without reading the whole table.",
+    "formal": "An auxiliary data structure (typically a B-tree) on one or more columns that speeds up searches and joins at the cost of extra storage and slower writes.",
+    "lesson": "/learn/11/4"
   }
 ]

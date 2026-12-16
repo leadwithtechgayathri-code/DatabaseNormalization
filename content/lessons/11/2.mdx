@@ -1,0 +1,204 @@
+<Screen layer="intuition" title="Three copies the store wants">
+
+QuantixKart's pages are getting slower as orders grow. The team proposes three copies:
+
+1. **Orders.OrderTotal** — store each order's total instead of adding up its items every time the order list is shown.
+2. **Products.AvgRating** and **ReviewCount** — store each product's rating summary instead of reading every review on every product page.
+3. **DailySales** — a reporting table with one row per day (lesson 11.3).
+
+Each one makes a read faster. Each one also stores a fact **twice**. You already know what that brings back.
+
+</Screen>
+
+<Screen layer="visual" title="A stored total goes stale" visual={<StoredTotalDemo />}>
+
+Orders now has an `OrderTotal` column, filled in from the items.
+
+Change a quantity in OrderItems with **+** or **−**:
+
+- With sync **off**, the order's stored total stays the same and turns red. The two copies disagree: the **update anomaly** is back.
+- **Recalculate all totals** fixes them in one go — that's what a nightly job does. Between runs, totals can be wrong.
+- Turn sync **on** and change a quantity again. The total updates with every change, like a database **trigger**.
+
+</Screen>
+
+<Screen layer="visual" title="Rating summaries" visual={<RatingSummaryTable />}>
+
+`AvgRating` and `ReviewCount` are computed from the Reviews table:
+
+- the backpack (P4) has two reviews, 5 and 4, so `AvgRating = 4.5`, `ReviewCount = 2`;
+- a product with no reviews yet, like the new Phone Stand, has no summary row.
+
+A product page now reads one row instead of all its reviews. But every new, edited or deleted review must update the summary too.
+
+<StoreMap module={11} lesson={2} />
+
+</Screen>
+
+<Screen layer="visual" title="Keeping a copy correct with triggers" visual={<TriggerSQL />}>
+
+The console has the store's 3NF tables plus an `OrderTotal` column and three <TermLink id="trigger">triggers</TermLink> — small programs the database runs after every insert, update or delete on OrderItems.
+
+1. **Show stored totals.**
+2. **Buy 2 more notebooks in O101** — O101's total goes up by 2 × ₹60 automatically.
+3. **Check totals against items** — every stored total matches.
+4. **Change a price (not covered!)** — the Notebook's price changes, but no trigger watches Products, so every order with notebooks is now wrong.
+
+Step 4 is the lesson: a copy is only as correct as the code that maintains it, and it's easy to miss a path. (Real stores also keep the price **at the time of the order** in OrderItems, so old orders don't change when a price does.)
+
+</Screen>
+
+<Screen layer="formal" title="Ways to keep a copy correct">
+
+| Method                | How                                                   | Copy is…                            | Risk                        |
+| --------------------- | ----------------------------------------------------- | ----------------------------------- | --------------------------- |
+| **Trigger**           | the database updates the copy in the same transaction | always current                      | missed paths; slower writes |
+| **Application code**  | the service updates both places                       | current, if every code path does it | a forgotten code path       |
+| **Scheduled job**     | recompute everything every night or hour              | stale between runs                  | readers see old values      |
+| **Materialized view** | the database stores a query's result and refreshes it | as fresh as the last refresh        | refresh cost                |
+
+Whichever you pick, write down: **what is copied, from where, and what keeps it correct.** And keep a check query (like "totals against items") to catch drift.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="11.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "A customer deletes their review of P4. What must change if AvgRating is stored?",
+      options: [
+        {
+          text: "The review row, and P4's AvgRating and ReviewCount",
+          correct: true,
+          explanation: "The summary copies the reviews, so it must follow.",
+        },
+        {
+          text: "Only the review row",
+          correct: false,
+          explanation: "Then P4's summary would still count it.",
+        },
+        {
+          text: "Nothing — summaries don't change",
+          correct: false,
+          explanation: "They change whenever their source does.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Which method can show a slightly old total for a while?",
+      options: [
+        {
+          text: "A nightly job",
+          correct: true,
+          explanation: "Totals are only fixed when the job runs.",
+        },
+        {
+          text: "A trigger",
+          correct: false,
+          explanation: "It updates in the same transaction.",
+        },
+        {
+          text: "No stored total at all",
+          correct: false,
+          explanation: "Computing it each time is always current.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Stored totals and summaries make reads faster by storing a computed fact.",
+    "Every copy brings back the update anomaly: copies can disagree.",
+    "Keep copies correct with triggers, application code, scheduled jobs or materialized views.",
+    "A copy is only as correct as the code that maintains it — check for drift.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Adding a summary column without deciding who updates it.",
+      fix: "Name the maintenance method before adding the column.",
+    },
+    {
+      mistake: "Maintaining a copy on inserts only.",
+      fix: "Updates and deletes of the source change it too — and so can other tables (like a price).",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Online stores almost always store `OrderTotal` — but as a **snapshot**: the amount the customer actually paid, with the unit price copied into each order item at checkout. That copy is meant never to change, so there's nothing to keep in sync. Rating summaries are usually refreshed by a background job, because a few minutes' delay is fine.
+
+</InIndustry>
+
+<Quiz
+  id="11.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which anomaly does a stored OrderTotal bring back?",
+      options: [
+        {
+          text: "Update anomaly — the total and the items can disagree",
+          correct: true,
+          explanation: "One fact, stored twice.",
+        },
+        {
+          text: "Insertion anomaly",
+          correct: false,
+          explanation: "You can still add orders and items freely.",
+        },
+        {
+          text: "None",
+          correct: false,
+          explanation: "Try changing a quantity with sync off.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why did 'Change a price' break the totals in the trigger demo?",
+      options: [
+        {
+          text: "No trigger watched the Products table",
+          correct: true,
+          explanation: "The copy depends on prices too.",
+        },
+        {
+          text: "Triggers can't update numbers",
+          correct: false,
+          explanation: "They updated totals fine for quantity changes.",
+        },
+        {
+          text: "The price change was rejected",
+          correct: false,
+          explanation: "It went through; the totals didn't follow.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What does the Backpack's summary say?",
+      options: [
+        { text: "AvgRating 4.5 from 2 reviews", correct: true, explanation: "Reviews of 5 and 4." },
+        { text: "AvgRating 5 from 1 review", correct: false, explanation: "It has two reviews." },
+        { text: "No reviews", correct: false, explanation: "That's the Phone Stand." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

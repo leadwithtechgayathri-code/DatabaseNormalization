@@ -1,0 +1,186 @@
+<Screen layer="intuition" title="Putting it all together">
+
+You now have every tool a database designer uses: dependencies, keys, normal forms, good decompositions, and the judgement of when to bend the rules.
+
+This lesson turns them into a checklist you can use on any new schema — at QuantixKart, at work, or in an interview.
+
+</Screen>
+
+<Screen layer="visual" title="The checklist" visual={<DesignChecklist items={[
+  "Write down the business rules in plain English first.",
+  "Turn each rule into a functional (or multivalued) dependency.",
+  "Find every candidate key; choose a short, stable primary key.",
+  "Give every value its own cell (1NF).",
+  "Split until every determinant is a key (BCNF), or stop at 3NF where BCNF would lose a rule.",
+  "Check every split is lossless and note any lost rules.",
+  "Add foreign keys for every link, and index them.",
+  "Write down every deliberate copy: what is copied, from where, and what keeps it correct.",
+  "Test with real tasks: insert, update and delete one fact each, and check nothing else breaks.",
+]} />}>
+
+Tick each step as you'd apply it to the QuantixKart store. Every step maps to a module:
+
+- rules and dependencies — Modules 2 and 10,
+- keys — Modules 1 and 4,
+- normal forms — Modules 5 to 8,
+- lossless and preserving — Module 9,
+- deliberate copies — this module.
+
+The last step is the oldest test in the course: the three anomalies from Module 0.
+
+</Screen>
+
+<Screen layer="formal" title="Naming and type choices">
+
+Some practical choices the normal forms don't make for you:
+
+- **Primary keys:** prefer a short, meaningless, never-changing ID (`CustomerID`) over a natural one that can change (an email, a phone number). Keep the natural one as a unique column.
+- **Types:** money as a fixed-point number (paise as integers, or `DECIMAL`), dates as dates, not text.
+- **Names:** one convention everywhere — singular or plural tables, `…ID` for keys.
+- **Constraints:** `NOT NULL`, `UNIQUE`, `CHECK (Qty >= 1)`. They enforce rules the database can check cheaply — the closest everyday thing to DKNF.
+- **History:** if a value can change and old records must keep the old value (a price on a past order), copy it into the record at the time.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="11.5-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Should a customer's email be the primary key of Customers?",
+      options: [
+        {
+          text: "No — emails change; use an ID and keep email UNIQUE",
+          correct: true,
+          explanation: "A changing key would have to change in every table that references it.",
+        },
+        {
+          text: "Yes — it's unique",
+          correct: false,
+          explanation: "Unique isn't enough; a key should also never change.",
+        },
+        {
+          text: "Yes — it saves a column",
+          correct: false,
+          explanation: "The saving isn't worth cascading updates.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Start from business rules, then dependencies, keys and normal forms.",
+    "Aim for BCNF, accept 3NF where BCNF loses a rule; always lossless.",
+    "Add foreign keys and indexes; denormalize only where measured, and document each copy.",
+    "Test the design with the three anomalies from Module 0.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Designing tables from screens or reports.",
+      fix: "Design from the rules of the business; screens are queries on top.",
+    },
+    {
+      mistake: "Using a changeable value as the primary key.",
+      fix: "Use a stable ID; keep natural identifiers as UNIQUE columns.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Schema reviews at work follow this same list, usually with one more step: a migration plan, because real schemas change while the app is running. The habits from this course — rules first, every fact once, every copy documented — are what make those changes safe.
+
+</InIndustry>
+
+<TryItElsewhere title="A read-heavy news app" solution={
+
+<div className="space-y-2 text-sm">
+  <p>
+    <strong>Normalized core:</strong> Authors, Articles(ArticleID, AuthorID, Title, Body,
+    PublishedAt), Likes(UserID, ArticleID), Comments(CommentID, ArticleID, UserID, Text).
+  </p>
+  <p>
+    <strong>Worth denormalizing:</strong> the home feed is read millions of times and changes
+    rarely. Store LikeCount and CommentCount on Articles (updated by a background job or counter),
+    and the author's display name in a cached feed table.
+  </p>
+  <p>
+    <strong>Keep normalized:</strong> likes and comments themselves (users edit and delete them),
+    and author profiles (the source of truth).
+  </p>
+  <p>
+    <strong>Who keeps copies correct:</strong> counters updated on each like/comment (or recounted
+    hourly); the feed cache rebuilt when an article or author changes. A slightly old like count is
+    acceptable; a wrong article body is not.
+  </p>
+</div>
+
+}>
+
+A news app shows a home feed: each article's title, author name, like count and comment count. Millions of readers open the feed; a few hundred writers publish articles; readers like and comment.
+
+Design the normalized tables first. Then decide: what would you denormalize for the feed, what stays normalized, and what keeps each copy correct?
+
+</TryItElsewhere>
+
+<Quiz
+  id="11.5"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What's the first step in designing a schema?",
+      options: [
+        {
+          text: "Write down the business rules",
+          correct: true,
+          explanation: "Dependencies and keys come from them.",
+        },
+        {
+          text: "Add indexes",
+          correct: false,
+          explanation: "That comes after the tables exist.",
+        },
+        {
+          text: "Denormalize for speed",
+          correct: false,
+          explanation: "That's last, and only where measured.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "What should you write down for every deliberate copy?",
+      options: [
+        {
+          text: "What is copied, from where, and what keeps it correct",
+          correct: true,
+          explanation: "So nobody forgets to maintain it.",
+        },
+        {
+          text: "Nothing — copies maintain themselves",
+          correct: false,
+          explanation: "Only indexes do; other copies need code.",
+        },
+        {
+          text: "Only its column type",
+          correct: false,
+          explanation: "The maintenance plan matters more.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

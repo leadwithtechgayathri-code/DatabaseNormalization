@@ -9,13 +9,25 @@ import { AnimatedTable } from "./AnimatedTable";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 
+export interface ReadyQuery {
+  /** Button text. */
+  label: string;
+  sql: string;
+}
+
 export interface SQLConsoleProps {
-  /** The table before decomposition (with rows). */
-  original: SQLTable;
-  /** The tables after decomposition (with rows). */
+  /** The table before decomposition (with rows). Leave out for a plain console. */
+  original?: SQLTable;
+  /** The tables loaded into the database (after decomposition, or any schema). */
   tables: SQLTable[];
   /** Sort order for the rebuilt rows (default: the original's key, else its columns). */
   orderBy?: Attr[];
+  /** Extra SQL run once after the tables are created (indexes, triggers, views). */
+  setupSQL?: string;
+  /** Buttons that run a ready-made query. */
+  queries?: ReadyQuery[];
+  /** Text the SQL box starts with. */
+  initialQuery?: string;
   /** Name for screen readers. */
   label?: string;
 }
@@ -48,11 +60,12 @@ function hint(message: string): string | null {
 }
 
 /** A fresh SQLite database holding the given tables, with foreign keys enforced. */
-async function createDatabase(tables: SQLTable[]): Promise<SqlDatabase> {
+async function createDatabase(tables: SQLTable[], setupSQL?: string): Promise<SqlDatabase> {
   const SQL = await loadSqlJs();
   const d = new SQL.Database();
   d.run("PRAGMA foreign_keys = ON;");
   d.run(schemaSQL(tables));
+  if (setupSQL) d.run(setupSQL);
   return d;
 }
 
@@ -64,11 +77,23 @@ const toRows = (r: QueryExecResult): Row[] =>
  * (sql.js, lazy-loaded) and shows that joining the new tables rebuilds the original —
  * or, for a lossy split, which rows the join invents.
  */
-export function SQLConsole({ original: given, tables, orderBy, label }: SQLConsoleProps) {
+export function SQLConsole({
+  original: given,
+  tables,
+  orderBy,
+  setupSQL,
+  queries = [],
+  initialQuery,
+  label,
+}: SQLConsoleProps) {
   // If a new table kept the original's name, store the original as <Name>Before.
   const original = useMemo(
     () =>
-      tables.some((t) => t.name === given.name) ? { ...given, name: `${given.name}Before` } : given,
+      !given
+        ? null
+        : tables.some((t) => t.name === given.name)
+          ? { ...given, name: `${given.name}Before` }
+          : given,
     [given, tables],
   );
   const id = useId();
@@ -76,20 +101,26 @@ export function SQLConsole({ original: given, tables, orderBy, label }: SQLConso
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [loadError, setLoadError] = useState("");
   const [output, setOutput] = useState<Output | null>(null);
-  const order = orderBy ?? (original.pk?.length ? original.pk : original.attrs);
-  const all = useMemo(() => [original, ...tables], [original, tables]);
+  const all = useMemo(() => (original ? [original, ...tables] : tables), [original, tables]);
   const rebuild = useMemo(
-    () => rebuildSQL(tables, original.attrs, order),
-    [tables, original, order],
+    () =>
+      original
+        ? rebuildSQL(
+            tables,
+            original.attrs,
+            orderBy ?? (original.pk?.length ? original.pk : original.attrs),
+          )
+        : "",
+    [tables, original, orderBy],
   );
-  const [query, setQuery] = useState(rebuild);
+  const [query, setQuery] = useState(initialQuery ?? rebuild);
 
   // Bumped by "Reset database" to build a fresh copy.
   const [generation, setGeneration] = useState(0);
 
   useEffect(() => {
     let live = true;
-    createDatabase(all).then(
+    createDatabase(all, setupSQL).then(
       (d) => {
         if (!live) return d.close();
         db.current = d;
@@ -106,7 +137,7 @@ export function SQLConsole({ original: given, tables, orderBy, label }: SQLConso
       db.current?.close();
       db.current = null;
     };
-  }, [all, generation]);
+  }, [all, setupSQL, generation]);
 
   const exec = (sql: string): QueryExecResult[] => {
     if (!db.current) throw new Error("The database is still loading. Try again in a moment.");
@@ -122,6 +153,7 @@ export function SQLConsole({ original: given, tables, orderBy, label }: SQLConso
   };
 
   const runRebuild = () => {
+    if (!original) return;
     try {
       const results = exec(rebuild);
       const joined = results[0]?.values.length ?? 0;
@@ -162,7 +194,7 @@ export function SQLConsole({ original: given, tables, orderBy, label }: SQLConso
   const originalKeys = useMemo(
     () =>
       new Set(
-        (original.rows ?? []).map((r) => original.attrs.map((a) => String(r[a])).join("\u0000")),
+        (original?.rows ?? []).map((r) => original!.attrs.map((a) => String(r[a])).join("\u0000")),
       ),
     [original],
   );
@@ -199,12 +231,21 @@ export function SQLConsole({ original: given, tables, orderBy, label }: SQLConso
         >
           <Table2 className="h-4 w-4" aria-hidden /> Show CREATE TABLE
         </Button>
-        <Button variant="primary" disabled={status !== "ready"} onClick={runRebuild}>
-          <Workflow className="h-4 w-4" aria-hidden /> Run join to rebuild original
-        </Button>
-        <Button disabled={status !== "ready"} onClick={runCounts}>
-          <Hash className="h-4 w-4" aria-hidden /> Compare row counts
-        </Button>
+        {original && (
+          <>
+            <Button variant="primary" disabled={status !== "ready"} onClick={runRebuild}>
+              <Workflow className="h-4 w-4" aria-hidden /> Run join to rebuild original
+            </Button>
+            <Button disabled={status !== "ready"} onClick={runCounts}>
+              <Hash className="h-4 w-4" aria-hidden /> Compare row counts
+            </Button>
+          </>
+        )}
+        {queries.map((q) => (
+          <Button key={q.label} disabled={status !== "ready"} onClick={() => run(q.sql, q.label)}>
+            <Play className="h-4 w-4" aria-hidden /> {q.label}
+          </Button>
+        ))}
         <Button
           variant="ghost"
           disabled={status === "loading"}
@@ -284,12 +325,13 @@ export function SQLConsole({ original: given, tables, orderBy, label }: SQLConso
             {output.results.map((r, i) => {
               const rows = toRows(r);
               const sameCols =
+                !!original &&
                 r.columns.length === original.attrs.length &&
                 r.columns.every((c, j) => c === original.attrs[j]);
               const fake = sameCols
                 ? Object.fromEntries(
                     rows.flatMap((row, n) =>
-                      originalKeys.has(original.attrs.map((a) => String(row[a])).join("\u0000"))
+                      originalKeys.has(original!.attrs.map((a) => String(row[a])).join("\u0000"))
                         ? []
                         : [[n, "violation" as const]],
                     ),

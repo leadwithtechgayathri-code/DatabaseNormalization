@@ -17,6 +17,11 @@ import {
   isDependencyPreserving,
   joinProjections,
   synthesize3NF,
+  buildStarSchema,
+  orderTotals,
+  ratingSummary,
+  revenueByCategory,
+  rowsToChange,
 } from "@/engine";
 import { getDataset } from "@/datasets/registry";
 import { splits } from "@/datasets/splits";
@@ -218,5 +223,53 @@ describe("Module 10 claims", () => {
     expect(highestNormalForm(ctb).highest).toBe("BCNF");
     const d = decompose4NF(ctb, presetById.get("courseTeacherBook")!.naming);
     expect(d.result.relations.map((r) => r.name)).toEqual(["CourseTeachers", "CourseBooks"]);
+  });
+});
+
+describe("Module 11 claims", () => {
+  const sheet = getDataset("orders1NF").rows!;
+  const tables = decomposedTables("orders1NF", "3NF");
+  const products = tables.find((t) => t.name === "Products")!.rows!;
+  const items = tables.find((t) => t.name === "OrderItems")!.rows!;
+  const touching = (cols: string[]) =>
+    tables.filter((t) => t.attrs.some((a) => cols.includes(a) && !t.pk.includes(a))).length;
+
+  it("11.1: the Notebook price lives in several sheet rows but one Products row", () => {
+    expect(rowsToChange(sheet, "ProductID", "P2")).toBeGreaterThan(1);
+    expect(rowsToChange(products, "ProductID", "P2")).toBe(1);
+    expect(products.find((p) => p.ProductID === "P2")!.ProductName).toBe("Notebook");
+  });
+
+  it("11.1: order O101 joins four tables; revenue per category joins three", () => {
+    expect(tables).toHaveLength(4);
+    expect(touching(["OrderDate", "CustomerName", "ProductName", "Qty"])).toBe(4);
+    expect(touching(["Category", "UnitPrice", "Qty", "OrderDate"])).toBe(3);
+  });
+
+  it("11.2: two more notebooks in O101 add ₹120 to its total", () => {
+    const before = orderTotals(items, products).O101;
+    const more = items.map((i) =>
+      i.OrderID === "O101" && i.ProductID === "P2" ? { ...i, Qty: Number(i.Qty) + 2 } : i,
+    );
+    expect(items.some((i) => i.OrderID === "O101" && i.ProductID === "P2")).toBe(true);
+    expect(orderTotals(more, products).O101 - before).toBe(120);
+  });
+
+  it("11.2: the backpack averages 4.5 from 2 reviews; the Phone Stand has no summary row", () => {
+    const summary = ratingSummary(getDataset("reviews").rows!);
+    expect(summary.find((r) => r.ProductID === "P4")).toMatchObject({
+      AvgRating: 4.5,
+      ReviewCount: 2,
+    });
+    const stand = products.find((p) => p.ProductName === "Phone Stand");
+    if (stand) expect(summary.some((r) => r.ProductID === stand.ProductID)).toBe(false);
+  });
+
+  it("11.3: Bags is the top January category (₹2,400), Electronics second (₹1,798)", () => {
+    const jan = sheet.filter((r) => String(r.OrderDate).startsWith("2026-01"));
+    expect(jan).toHaveLength(sheet.length); // the visual uses every row as "January"
+    const revenue = revenueByCategory(buildStarSchema(jan));
+    expect(revenue[0]).toEqual({ Category: "Bags", Revenue: 2400 });
+    expect(revenue[1]).toEqual({ Category: "Electronics", Revenue: 1798 });
   });
 });

@@ -1,0 +1,192 @@
+<Screen layer="intuition" title="Two kinds of work">
+
+QuantixKart's database does two very different jobs every day.
+
+- **Taking orders.** Hundreds of small changes: a customer places an order, edits an address, a price changes. Each touches a few rows, and each must be correct.
+- **Answering questions.** The owner wants _revenue per category for January_, _best sellers this week_, _which city orders most_. Each reads many rows, rarely changes anything, and should be fast.
+
+Everything you've learned so far makes the first job safe. This module is about the second — and when it's worth bending the rules for it.
+
+</Screen>
+
+<Screen layer="visual" title="Count the work" visual={<WorkloadCompare />}>
+
+The same three tasks on the old one-sheet design and on the four 3NF tables:
+
+- **Changing the Notebook's price** rewrites every copy in the sheet, but exactly one row in Products. Miss a copy and you have the update anomaly from Module 0.
+- **Showing order O101** is one lookup in the sheet, but a join of four tables in the 3NF design.
+- **Revenue per category** reads everything either way; the 3NF design also joins three tables.
+
+Normalized designs make **writes** small and safe, and make some **reads** do more joining.
+
+</Screen>
+
+<Screen layer="formal" title="OLTP and read-heavy workloads">
+
+<TermLink id="oltp">OLTP</TermLink> — **online transaction processing** — is the order-taking kind
+of work:
+
+- many short transactions, each reading or writing a few rows,
+- correctness is everything: no anomalies allowed,
+- the design target is **3NF or BCNF**.
+
+A **read-heavy** or <TermLink id="olap">OLAP</TermLink> — **online analytical processing** — workload is the question-answering kind:
+
+- fewer, bigger queries that scan and summarise many rows,
+- data is mostly added, rarely changed,
+- the design may be **denormalized** on purpose to avoid joins.
+
+<TermLink id="denormalization">Denormalization</TermLink> means storing a fact more than once — or
+storing something that could be computed — **on purpose**, to make reads faster. It's not "not
+normalizing": you normalize first, then add the copies you need, and you plan how to keep them
+correct.
+
+</Screen>
+
+<Screen layer="formal" title="When to normalize, when to denormalize">
+
+**Normalize (and stay normalized) when:**
+
+- the data is changed often by many users,
+- a wrong copy would cost money or trust (prices, stock, balances),
+- the slow read isn't actually slow yet — measure first.
+
+**Consider denormalizing when:**
+
+- the same expensive read runs very often (a product page, a dashboard),
+- the copied data rarely changes, or a slightly old copy is acceptable,
+- you have a reliable way to keep the copy correct (lesson 11.2).
+
+The rule of thumb: **normalize until it hurts, denormalize until it works** — and only where you've measured the pain.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="11.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Customers placing orders at checkout is which kind of workload?",
+      options: [
+        { text: "OLTP", correct: true, explanation: "Many short writes that must be correct." },
+        { text: "OLAP", correct: false, explanation: "OLAP is big read-only questions." },
+        { text: "Neither", correct: false, explanation: "It's the classic OLTP example." },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Why does changing the Notebook's price touch one row in the 3NF design?",
+      options: [
+        {
+          text: "The price is stored once, in Products",
+          correct: true,
+          explanation: "Each fact stored once is the goal of normalization.",
+        },
+        {
+          text: "The database updates copies automatically",
+          correct: false,
+          explanation: "There are no copies to update.",
+        },
+        {
+          text: "Orders don't need prices",
+          correct: false,
+          explanation: "They get the price by joining to Products.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "OLTP: many small, correct writes → design to 3NF/BCNF.",
+    "OLAP / read-heavy: big summarising reads → copies can pay off.",
+    "Normalized designs make writes small and safe, and some reads join more tables.",
+    "Denormalization is a deliberate copy, added after normalizing, with a plan to keep it correct.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Skipping normalization 'for speed' from the start.",
+      fix: "Normalize first; denormalize only where you've measured a slow read.",
+    },
+    {
+      mistake: "Thinking joins are always slow.",
+      fix: "Joins on keys with indexes are fast for OLTP-sized lookups (lesson 11.4).",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Most companies run two systems: an OLTP database for the app (normalized) and a data warehouse for reports (denormalized), with a pipeline copying data from one to the other every few minutes or hours.
+
+</InIndustry>
+
+<Quiz
+  id="11.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What is denormalization?",
+      options: [
+        {
+          text: "Storing a copy or a computed value on purpose, to make reads faster",
+          correct: true,
+          explanation: "Deliberate, measured, and kept correct.",
+        },
+        {
+          text: "Never normalizing a table",
+          correct: false,
+          explanation: "You normalize first, then add copies.",
+        },
+        {
+          text: "Deleting foreign keys",
+          correct: false,
+          explanation: "It's about copies, not constraints.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which task benefits most from a denormalized copy?",
+      options: [
+        {
+          text: "A dashboard query that runs thousands of times a day",
+          correct: true,
+          explanation: "The same expensive read, very often.",
+        },
+        {
+          text: "Changing a product's price",
+          correct: false,
+          explanation: "Copies make writes harder.",
+        },
+        {
+          text: "A one-off report once a year",
+          correct: false,
+          explanation: "Not worth maintaining a copy for.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "What design target suits an OLTP database?",
+      options: [
+        { text: "3NF or BCNF", correct: true, explanation: "Small, safe writes." },
+        { text: "One big table", correct: false, explanation: "That brings back every anomaly." },
+        { text: "6NF everywhere", correct: false, explanation: "Far too many joins." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

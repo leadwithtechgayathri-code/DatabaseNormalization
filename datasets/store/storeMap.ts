@@ -160,6 +160,34 @@ export const storeStages: StoreStage[] = [
     lesson: 3,
     tables: [...final, ...shipping, ...b2b, ...variants, ...supply],
   },
+  {
+    id: "denormalized",
+    label: "+ reviews and summary columns (denormalized on purpose)",
+    module: 11,
+    lesson: 2,
+    tables: [
+      ...final.map((t) =>
+        t.name === "Orders"
+          ? { ...t, attrs: [...t.attrs, "OrderTotal"] }
+          : t.name === "Products"
+            ? { ...t, attrs: [...t.attrs, "AvgRating", "ReviewCount"] }
+            : t,
+      ),
+      {
+        name: "Reviews",
+        attrs: ["ReviewID", "ProductID", "CustomerID", "Rating", "ReviewDate"],
+        pk: ["ReviewID"],
+        fks: [
+          { attrs: ["ProductID"], references: "Products" },
+          { attrs: ["CustomerID"], references: "Customers" },
+        ],
+      },
+      ...shipping,
+      ...b2b,
+      ...variants,
+      ...supply,
+    ],
+  },
 ];
 
 const at = (module: number, lesson = 1) => module * 100 + lesson;

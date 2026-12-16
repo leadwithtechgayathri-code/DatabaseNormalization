@@ -1,0 +1,194 @@
+<Screen layer="intuition" title="A database shaped for questions">
+
+The owner's questions all look alike: **a number** (revenue, items sold) **sliced by something** (category, day, city, customer).
+
+A design built for that puts the numbers in the middle and the "slice by" information around them, like a star:
+
+- in the centre, one row per **sale** with its numbers,
+- around it, one small table per way of slicing: **dates**, **products**, **customers**.
+
+That's a **star schema**, the standard shape of a reporting database.
+
+</Screen>
+
+<Screen layer="formal" title="Facts and dimensions">
+
+A <TermLink id="star-schema">star schema</TermLink> has:
+
+- one <TermLink id="fact-table">fact table</TermLink> — one row per event (here: one item sold), holding **measures** (numbers you add up: `Qty`, `Amount`) and keys to the dimensions;
+- several <TermLink id="dimension-table">dimension tables</TermLink> — descriptions to group and filter by.
+
+QuantixKart's star, built from the orders sheet:
+
+- **FactSales**(DateKey, ProductID, CustomerID, OrderID, Qty, Amount)
+- **DimDate**(DateKey, Date, Month, Weekday)
+- **DimProduct**(ProductID, ProductName, Category)
+- **DimCustomer**(CustomerID, CustomerName, CustomerCity)
+
+`Amount = Qty × UnitPrice`, worked out once when the row is loaded. The fact table is normalized-looking; the dimensions are often **denormalized** — a real DimProduct would also carry the category's manager, the supplier's name and so on, all in one table, so reports never join further.
+
+</Screen>
+
+<Screen layer="visual" title="Revenue by category" visual={<CategoryRevenue />}>
+
+One join — FactSales to DimProduct — and a sum per category answers the owner's first question.
+
+Bags — just two backpacks — brings in the most in January, ahead of Electronics' two desk lamps. In the 3NF design the same question needs Orders, OrderItems and Products, and the price multiplication on every run.
+
+</Screen>
+
+<Screen layer="visual" title="Query the star" visual={<StarSchemaSQL />}>
+
+The star is loaded into SQLite. Try:
+
+- **Revenue by category** — fact ⋈ product dimension, grouped.
+- **Sales per weekday** — fact ⋈ date dimension. `Weekday` was worked out once in DimDate, so no date arithmetic in the query.
+- **DailySales table** — builds the `DailySales` reporting table: one row per day with orders, items and revenue. Dashboards read it directly.
+
+`DailySales` is the most denormalized of all: it stores totals that could be recomputed from FactSales. It's rebuilt by a scheduled job, and nobody edits it by hand.
+
+</Screen>
+
+<Screen layer="formal" title="OLTP vs OLAP, side by side">
+
+|               | OLTP (orders database)        | OLAP (star schema / warehouse)              |
+| ------------- | ----------------------------- | ------------------------------------------- |
+| Main work     | many small writes and lookups | few large, summarising reads                |
+| Design        | 3NF/BCNF                      | star schema, denormalized dimensions        |
+| Changes       | constantly, by users          | loaded in batches by a pipeline             |
+| Anomaly risk  | must be zero                  | controlled: data is rebuilt from the source |
+| Example query | "show order O101"             | "revenue by category per month"             |
+
+The warehouse is safe to denormalize because **the OLTP database stays the source of truth**. If a copy goes wrong, it's reloaded from there.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="11.3-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "The owner wants revenue per city. Which tables does the query join?",
+      options: [
+        {
+          text: "FactSales and DimCustomer",
+          correct: true,
+          explanation: "CustomerCity lives in the customer dimension.",
+        },
+        {
+          text: "FactSales and DimDate",
+          correct: false,
+          explanation: "Dates don't say where customers live.",
+        },
+        {
+          text: "All four tables",
+          correct: false,
+          explanation: "Only the dimension you slice by is needed.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Which column of FactSales is a measure?",
+      options: [
+        { text: "Amount", correct: true, explanation: "A number you add up." },
+        { text: "ProductID", correct: false, explanation: "That's a key to a dimension." },
+        { text: "DateKey", correct: false, explanation: "That's a key to DimDate." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "A star schema has one fact table (events with measures) and dimension tables (ways to slice).",
+    "QuantixKart: FactSales with DimDate, DimProduct and DimCustomer.",
+    "Reporting tables like DailySales store pre-computed totals and are rebuilt by jobs.",
+    "Denormalizing the warehouse is safe because the OLTP database stays the source of truth.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Running heavy reports straight on the order-taking database.",
+      fix: "Copy the data to a reporting store and query it there.",
+    },
+    {
+      mistake: "Letting people edit the warehouse by hand.",
+      fix: "It's a copy: fix the source and reload.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Cloud warehouses (BigQuery, Snowflake, Redshift) and BI tools (Power BI, Tableau, Looker) are built around fact and dimension tables. "Dimensional modelling" is the name of this design style, and data engineers spend much of their time building the pipelines that load it.
+
+</InIndustry>
+
+<Quiz
+  id="11.3"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What is a fact table?",
+      options: [
+        {
+          text: "One row per event, with measures and keys to dimensions",
+          correct: true,
+          explanation: "Like FactSales: one row per item sold.",
+        },
+        {
+          text: "A table of business rules",
+          correct: false,
+          explanation: "That's not a database table.",
+        },
+        {
+          text: "A list of products",
+          correct: false,
+          explanation: "That's a dimension.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Why is it OK for dimension tables to repeat facts?",
+      options: [
+        {
+          text: "They're reloaded from the normalized source, not edited",
+          correct: true,
+          explanation: "Copies can't drift if nobody edits them in place.",
+        },
+        {
+          text: "Repetition is never a problem",
+          correct: false,
+          explanation: "It is in OLTP — that's Module 0.",
+        },
+        {
+          text: "Dimensions have no keys",
+          correct: false,
+          explanation: "They do: ProductID, CustomerID, DateKey.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which category had the highest January revenue?",
+      options: [
+        { text: "Bags", correct: true, explanation: "Two backpacks at ₹1,200 each." },
+        { text: "Stationery", correct: false, explanation: "Many items, but cheap ones." },
+        { text: "Electronics", correct: false, explanation: "Two desk lamps at ₹899 come second." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

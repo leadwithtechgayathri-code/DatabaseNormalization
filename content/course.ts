@@ -121,12 +121,12 @@ export const course: ModuleMeta[] = [
     ["Join dependencies and 5NF", 15, ["10.2", "9.1"]],
     ["6NF and DKNF (awareness)", 6, ["10.3"]],
   ]),
-  mod(11, "Normalization in industry", "When to normalize, when to denormalize.", false, [
-    ["OLTP vs read-heavy", 10],
-    ["Denormalization techniques", 12],
-    ["Star schema basics", 12],
-    ["Performance trade-offs", 10],
-    ["A schema design checklist", 8],
+  mod(11, "Normalization in industry", "When to normalize, when to denormalize.", true, [
+    ["OLTP vs read-heavy", 10, ["9.3", "0.6"]],
+    ["Denormalization techniques", 12, ["11.1", "0.4"]],
+    ["Star schema basics", 12, ["11.2"]],
+    ["Performance trade-offs", 10, ["11.1", "1.5"]],
+    ["A schema design checklist", 8, ["11.4", "9.3"]],
   ]),
   mod(12, "Capstone", "Normalize the whole QuantixKart store.", false, [
     ["The full store", 45],

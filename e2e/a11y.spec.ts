@@ -13,6 +13,8 @@ const pages = [
   "/learn/9/1",
   "/learn/9/2",
   "/learn/10/1",
+  "/learn/11/1",
+  "/learn/11/3",
   "/playground",
   // Developer gallery: every interactive component (dev server only).
   "/dev/components",
@@ -101,5 +103,33 @@ for (const theme of ["light", "dark"] as const) {
     expect(
       joins.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
     ).toEqual([]);
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`stale totals and trigger console have no axe violations (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem(
+        "normlab:v1",
+        JSON.stringify({ state: { theme: t, reduceMotion: true }, version: 0 }),
+      );
+    }, theme);
+    const clean = async () => {
+      const r = await new AxeBuilder({ page }).analyze();
+      expect(
+        r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+      ).toEqual([]);
+    };
+    await page.goto("/learn/11/2");
+    await page.getByRole("button", { name: /^Next:/ }).click();
+    await page.getByRole("button", { name: "One more P2 in O101" }).click();
+    await clean();
+    const buy = page.getByRole("button", { name: "Buy 2 more notebooks in O101" });
+    for (let i = 0; i < 4 && !(await buy.isVisible()); i++) {
+      await page.getByRole("button", { name: /^Next:/ }).click();
+    }
+    await buy.click();
+    await expect(page.getByText("Result (1 row)")).toBeVisible({ timeout: 15000 });
+    await clean();
   });
 }

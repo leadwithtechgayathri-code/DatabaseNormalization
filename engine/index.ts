@@ -16,3 +16,4 @@ export * from "./oneNF";
 export * from "./chase";
 export * from "./mvd";
 export * from "./sql";
+export * from "./denormalize";

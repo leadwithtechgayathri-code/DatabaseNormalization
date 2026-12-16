@@ -1,0 +1,195 @@
+<Screen layer="intuition" title="Where the time goes">
+
+"Joins are slow" is the most common reason people give for skipping normalization. It's mostly wrong — and the reason is **indexes**.
+
+Think of the store's paper ledger. Finding every Coimbatore customer means reading every page. With an index at the back — cities in alphabetical order, each with its page numbers — you jump straight there.
+
+A database index is exactly that, and the database keeps it up to date on every write.
+
+</Screen>
+
+<Screen layer="visual" title="See the query plan" visual={<IndexSQL />}>
+
+`EXPLAIN QUERY PLAN` asks SQLite **how** it will run a query, without running it.
+
+1. **Plan without an index** — `SCAN Customers`: read every row and check the city.
+2. **Create an index on CustomerCity.**
+3. **Plan with the index** — `SEARCH Customers USING INDEX idx_customers_city`: jump straight to the Coimbatore entries.
+4. **Plan for the order page join** — every step is a `SEARCH … USING INDEX sqlite_autoindex_…`: SQLite builds an index for each primary key automatically, so the database follows keys, row by row, instead of scanning.
+
+With four customers, both plans are instant. With four million, the scan reads four million rows and the search reads a handful.
+
+</Screen>
+
+<Screen layer="formal" title="Indexes">
+
+An <TermLink id="index">index</TermLink> is a sorted copy of one or more columns, with a pointer to each row. Databases build one automatically for every **primary key** (and usually for unique columns).
+
+- **Reads:** a lookup or join on an indexed column takes about `log n` steps instead of `n`.
+- **Writes:** every insert, update or delete must also update each index on the table — a little slower, and more storage.
+
+That's why joins on keys are cheap: `Orders.CustomerID → Customers.CustomerID` lands on Customers' primary-key index. Add indexes on **foreign key columns** you join or filter on (like `OrderItems.ProductID`) and most OLTP joins stay fast.
+
+An index is itself a kind of controlled redundancy — a copy the database maintains for you, so it can never go stale.
+
+</Screen>
+
+<Screen layer="formal" title="The trade-offs">
+
+| Choice                             | Reads                         | Writes                         | Risk                |
+| ---------------------------------- | ----------------------------- | ------------------------------ | ------------------- |
+| **Normalized + indexes on keys**   | joins, each a fast key lookup | small; one row per fact        | lowest              |
+| **+ extra indexes**                | faster filters and sorts      | every write updates each index | none to correctness |
+| **+ stored copies / summaries**    | no join or computation        | must update every copy         | copies can drift    |
+| **Star schema / reporting tables** | fastest for big summaries     | rebuilt by batch jobs          | stale between loads |
+
+How to decide, in order:
+
+1. Normalize.
+2. Add indexes for the slow queries you've actually **measured** (query plans help).
+3. Cache in the application if the data can be slightly old.
+4. Only then denormalize — and name what keeps each copy correct.
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="11.4-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt: "Product pages filter OrderItems by ProductID and are slow. What do you try first?",
+      options: [
+        {
+          text: "An index on OrderItems.ProductID",
+          correct: true,
+          explanation: "It turns a scan into a search, with no copies to maintain.",
+        },
+        {
+          text: "Copy the product name into OrderItems",
+          correct: false,
+          explanation: "That adds redundancy and doesn't fix the filter.",
+        },
+        {
+          text: "Merge all tables back into one sheet",
+          correct: false,
+          explanation: "That brings back every anomaly.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "What does SCAN in a query plan mean?",
+      options: [
+        {
+          text: "Every row of the table is read",
+          correct: true,
+          explanation: "Fine for tiny tables, slow for big ones.",
+        },
+        {
+          text: "The index is used",
+          correct: false,
+          explanation: "That's SEARCH … USING INDEX.",
+        },
+        { text: "The query failed", correct: false, explanation: "It's a plan, not an error." },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Indexes make lookups and joins on keys fast, at a small cost on every write.",
+    "Primary keys are indexed automatically; index the foreign keys you join or filter on.",
+    "EXPLAIN QUERY PLAN shows SCAN (read everything) vs SEARCH (use an index).",
+    "Order of fixes: normalize, index, cache, and only then denormalize.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Denormalizing before checking the query plan.",
+      fix: "A missing index is the usual cause of a slow join.",
+    },
+    {
+      mistake: "Indexing every column.",
+      fix: "Each index slows every write. Index what queries actually use.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+Database reviews at most companies start with the query plan of the slowest queries. Adding the right index fixes the large majority of "the database is slow" tickets without touching the schema.
+
+</InIndustry>
+
+<Quiz
+  id="11.4"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Why are joins on primary keys usually fast?",
+      options: [
+        {
+          text: "Primary keys are indexed, so each match is a quick search",
+          correct: true,
+          explanation: "The join follows the index.",
+        },
+        {
+          text: "Joins don't read data",
+          correct: false,
+          explanation: "They do; indexes make the reads few.",
+        },
+        {
+          text: "Primary keys are short",
+          correct: false,
+          explanation: "Length matters little; the index matters.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "What do extra indexes cost?",
+      options: [
+        {
+          text: "Slower writes and more storage",
+          correct: true,
+          explanation: "Each write updates every index.",
+        },
+        {
+          text: "Wrong query results",
+          correct: false,
+          explanation: "The database keeps indexes exactly in step.",
+        },
+        { text: "Nothing", correct: false, explanation: "Writes pay for them." },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which plan line shows an index being used?",
+      options: [
+        {
+          text: "SEARCH Customers USING INDEX idx_customers_city",
+          correct: true,
+          explanation: "It jumps to matching rows.",
+        },
+        { text: "SCAN Customers", correct: false, explanation: "That reads every row." },
+        {
+          text: "CREATE INDEX",
+          correct: false,
+          explanation: "That builds an index; it isn't a plan.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

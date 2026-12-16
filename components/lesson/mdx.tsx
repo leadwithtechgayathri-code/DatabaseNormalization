@@ -35,6 +35,16 @@ import {
 } from "./presets/normalForms";
 import { SplitJoin, SplitChase, BinaryRule, PreservationCompare } from "./presets/decompositions";
 import { MVDAddColour, JoinPairs } from "./presets/beyondBCNF";
+import {
+  WorkloadCompare,
+  StoredTotalDemo,
+  RatingSummaryTable,
+  TriggerSQL,
+  StarSchemaSQL,
+  CategoryRevenue,
+  IndexSQL,
+  DesignChecklist,
+} from "./presets/industry";
 
 export const lessonComponents = {
   Screen,
@@ -81,4 +91,12 @@ export const lessonComponents = {
   PreservationCompare,
   MVDAddColour,
   JoinPairs,
+  WorkloadCompare,
+  StoredTotalDemo,
+  RatingSummaryTable,
+  TriggerSQL,
+  StarSchemaSQL,
+  CategoryRevenue,
+  IndexSQL,
+  DesignChecklist,
 };
