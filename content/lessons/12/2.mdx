@@ -1,0 +1,237 @@
+<Screen layer="intuition" title="Look how far you've come">
+
+At the start of this course, QuantixKart was one messy sheet, and "table" was the first word you learned.
+
+Since then you have:
+
+- seen why one big sheet breaks — insertion, update and deletion anomalies,
+- learned to write the business's rules as dependencies, and reason with them,
+- found keys with closures and the must / never / maybe shortcut,
+- climbed the normal-form ladder from 1NF to 5NF,
+- tested splits for losslessness and lost rules,
+- learned when a deliberate copy is worth it,
+- and rebuilt a 36-column export as 17 clean tables.
+
+This last lesson is a self-review: check what you can do, see your progress, and take your certificate.
+
+</Screen>
+
+<Screen layer="practice" title="Self-review" visual={<DesignChecklist items={[
+  "I can name the three anomalies and point to them in a sheet.",
+  "I can write a business rule as a functional dependency, and tell when the rows disprove one.",
+  "I can compute a closure X⁺ and use it to test for a superkey.",
+  "I can find every candidate key, using the must / never / maybe shortcut.",
+  "I can tell partial from transitive dependencies.",
+  "I can name a table's highest normal form and explain each violation.",
+  "I can normalize to 3NF by synthesis and to BCNF by splitting.",
+  "I can test a split with the binary rule or the chase, and list lost rules.",
+  "I can spot an independent list (X →→ Y) and fix it for 4NF.",
+  "I can explain when to denormalize, and what keeps each copy correct.",
+]} />}>
+
+Tick each statement you could do on a new schema **without looking back**.
+
+For any you can't tick yet, revisit the lesson:
+
+- anomalies — Module 0,
+- dependencies — Modules 2 and 3,
+- keys — Modules 1 and 4,
+- normal forms — Modules 5 to 8,
+- good decompositions — Module 9,
+- 4NF and 5NF — Module 10,
+- denormalization — Module 11.
+
+The Playground and Challenges pages let you practise each one on any table.
+
+</Screen>
+
+<Screen layer="visual" title="Your progress" visual={<ProgressSummary />}>
+
+This is what your browser remembers: lessons completed and your scores on each lesson's "Check yourself" quiz.
+
+It's saved only in this browser. Nothing is sent anywhere, and **Reset progress** in the footer clears it.
+
+</Screen>
+
+<Screen layer="formal" title="The ladder, one last time" visual={<NFLadder current="5NF" reached="5NF" />}>
+
+Every normal form in one line each. For each, the table must also meet every form below it.
+
+| Normal form | Rule                                                             |
+| ----------- | ---------------------------------------------------------------- |
+| **1NF**     | One value per cell; no repeating groups; a key exists.           |
+| **2NF**     | No non-prime column depends on only **part** of a candidate key. |
+| **3NF**     | For every `X → A`: `X` is a superkey, or `A` is prime.           |
+| **BCNF**    | For every non-trivial `X → Y`: `X` is a superkey.                |
+| **4NF**     | For every non-trivial `X →→ Y`: `X` is a superkey.               |
+| **5NF**     | Every join dependency follows from the candidate keys.           |
+
+And the two properties every decomposition should have: **lossless** (always) and **dependency preserving** (3NF can always keep it; BCNF sometimes can't).
+
+</Screen>
+
+<Screen layer="practice" title="One last puzzle">
+
+<Quiz
+  id="12.2-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "A table has rules A → B and B → A, and its columns are (A, B, C) with key {A, C}. Highest normal form?",
+      options: [
+        {
+          text: "3NF",
+          correct: true,
+          explanation:
+            "{B, C} is a key too, so A and B are both prime and 3NF holds; but A → B has a determinant that isn't a superkey, so BCNF fails.",
+        },
+        {
+          text: "BCNF",
+          correct: false,
+          explanation: "A isn't a superkey of (A, B, C), so A → B breaks BCNF.",
+        },
+        {
+          text: "2NF",
+          correct: false,
+          explanation: "B is prime (in key {B, C}), so A → B is allowed by 3NF.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "You split R into R1 and R2. R1 ∩ R2 decides all of R2. What do you know?",
+      options: [
+        {
+          text: "The split is lossless",
+          correct: true,
+          explanation: "The binary rule: the shared columns are a key of one side.",
+        },
+        {
+          text: "The split preserves every rule",
+          correct: false,
+          explanation: "Lossless and preserving are separate properties.",
+        },
+        {
+          text: "Both tables are in BCNF",
+          correct: false,
+          explanation: "The binary rule says nothing about normal forms.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Rules first: every design decision follows from the business's dependencies.",
+    "Normalize to remove anomalies — every fact stored once.",
+    "Check every split: lossless always, and note any rule you lose.",
+    "Denormalize only on purpose, measured and documented.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Memorising the normal-form rules without the reason behind them.",
+      fix: "Tie each rule to the anomaly it prevents — that's what you'll be asked to explain.",
+    },
+    {
+      mistake: "Stopping practice when the course ends.",
+      fix: "Run the checklist on schemas you meet at work or in projects — and try the Challenges page.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+In interviews and design reviews, you'll rarely be asked to name a normal form. You'll be asked "what goes wrong if we store it this way?" and "how would you split this?". Answer with the rules, the key and the anomaly — exactly what you practised here.
+
+</InIndustry>
+
+<Quiz
+  id="12.2"
+  questions={[
+    {
+      id: "q1",
+      prompt: "Which property can BCNF decomposition fail to keep?",
+      options: [
+        {
+          text: "Dependency preservation",
+          correct: true,
+          explanation: "Like the account managers in Module 8, where one rule was lost.",
+        },
+        {
+          text: "Losslessness",
+          correct: false,
+          explanation: "BCNF splits are always lossless.",
+        },
+        {
+          text: "Atomic values",
+          correct: false,
+          explanation: "Splitting never puts lists into cells.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "What is the goal of normalization, in one line?",
+      options: [
+        {
+          text: "Store each fact once, so no anomaly can happen",
+          correct: true,
+          explanation: "That's the promise from Module 0.",
+        },
+        {
+          text: "Make every query faster",
+          correct: false,
+          explanation: "Some reads need more joins; that's why denormalization exists.",
+        },
+        {
+          text: "Have as many tables as possible",
+          correct: false,
+          explanation: "Splits must follow the rules, or they lose information.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "The rows of a sheet never disagree on X → Y. What does that prove?",
+      options: [
+        {
+          text: "Nothing yet — only the business can say X → Y is a rule",
+          correct: true,
+          explanation: "Data can disprove a rule, never prove it (City → Pincode in 12.1).",
+        },
+        {
+          text: "X → Y is a rule",
+          correct: false,
+          explanation: "The next row could break it.",
+        },
+        {
+          text: "X is a key",
+          correct: false,
+          explanation: "A key must decide every column, not just Y.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Your certificate" visual={<Certificate />}>
+
+Type your name to fill in the certificate, then print it or save it as a PDF.
+
+Your name stays on this page — it isn't saved or sent anywhere.
+
+Thank you for learning with **Normalization Lab**. Help the next learner: share the course with someone starting out with databases.
+
+</Screen>

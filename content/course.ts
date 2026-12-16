@@ -128,9 +128,9 @@ export const course: ModuleMeta[] = [
     ["Performance trade-offs", 10, ["11.1", "1.5"]],
     ["A schema design checklist", 8, ["11.4", "9.3"]],
   ]),
-  mod(12, "Capstone", "Normalize the whole QuantixKart store.", false, [
-    ["The full store", 45],
-    ["Self-review and completion", 10],
+  mod(12, "Capstone", "Normalize the whole QuantixKart store.", true, [
+    ["The full store", 45, ["11.5", "10.2", "7.3"]],
+    ["Self-review and completion", 10, ["12.1"]],
   ]),
 ];
 

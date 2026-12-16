@@ -45,6 +45,14 @@ import {
   IndexSQL,
   DesignChecklist,
 } from "./presets/industry";
+import {
+  CapstoneRepetition,
+  CapstoneAnomalies,
+  CapstoneNormalize,
+  CapstoneResult,
+  CapstoneSQL,
+} from "./presets/capstone";
+import { ProgressSummary, Certificate } from "./presets/completion";
 
 export const lessonComponents = {
   Screen,
@@ -99,4 +107,11 @@ export const lessonComponents = {
   CategoryRevenue,
   IndexSQL,
   DesignChecklist,
+  CapstoneRepetition,
+  CapstoneAnomalies,
+  CapstoneNormalize,
+  CapstoneResult,
+  CapstoneSQL,
+  ProgressSummary,
+  Certificate,
 };

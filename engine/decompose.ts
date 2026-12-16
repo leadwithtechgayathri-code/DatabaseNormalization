@@ -268,12 +268,33 @@ export function synthesize3NF(
 ): Traced<Decomposition> {
   validateRelation(rel);
   const { steps, push } = stepper("3nf");
+  const tables = synthesisTables(rel, opts, push, new Set<string>());
+  const relations = tables.map((t) => buildRelation(rel, t.name, t.attrs, t.pk));
+  return { result: finish(rel, relations, push), steps };
+}
+
+/** A table during a decomposition: name, columns and chosen key. */
+export interface DraftTable {
+  name: string;
+  attrs: Attr[];
+  pk: Attr[];
+}
+
+/**
+ * The table-building part of 3NF synthesis (see synthesize3NF), without foreign keys or
+ * the final preservation check, so longer pipelines can continue from its tables.
+ */
+export function synthesisTables(
+  rel: Relation,
+  opts: NamingOptions & { keyName?: string },
+  push: (s: Omit<Step, "id">) => Step,
+  taken: Set<string>,
+): DraftTable[] {
   const cover = minimalCover(rel.fds).result;
   const groups = combineByLhs(cover).map((g) => ({
     lhs: inOrder(g.lhs, rel.attrs),
     rhs: inOrder(g.rhs, rel.attrs),
   }));
-  const taken = new Set<string>();
 
   push({
     kind: "info",
@@ -286,7 +307,7 @@ export function synthesize3NF(
     snapshot: snap([{ name: rel.name, attrs: rel.attrs, pk: [] }]),
   });
 
-  let tables: { name: string; attrs: Attr[]; pk: Attr[] }[] = [];
+  let tables: DraftTable[] = [];
   for (const g of groups) {
     const attrs = [...g.lhs, ...g.rhs.filter((a) => !g.lhs.includes(a))];
     // A group that already holds every column is the original table: keep its name.
@@ -344,8 +365,7 @@ export function synthesize3NF(
     });
   }
 
-  const relations = tables.map((t) => buildRelation(rel, t.name, t.attrs, t.pk));
-  return { result: finish(rel, relations, push), steps };
+  return tables;
 }
 
 /* ------------------------------------------------------------------ */

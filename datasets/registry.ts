@@ -9,6 +9,7 @@ import { productVariants } from "./store/productVariants";
 import { supplyChain } from "./store/supplyChain";
 import { febOrders } from "./store/lossySplit";
 import { reviews } from "./store/reviews";
+import { storeCapstone } from "./store/storeCapstone";
 import {
   abstractR,
   college,
@@ -34,6 +35,7 @@ export const datasets = {
   supplyChain,
   febOrders,
   reviews,
+  storeCapstone,
   library,
   students,
   hospital,

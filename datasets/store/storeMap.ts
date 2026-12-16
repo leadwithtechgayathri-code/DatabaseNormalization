@@ -3,7 +3,9 @@
  * Each stage lists tables with their PK and FKs. Later releases add stages
  * (shipments, account managers, variants, capstone).
  */
+import { normalizeSchema } from "@/engine/pipeline";
 import { orders1NF, ordersFinalSchema, ordersUnnormalized } from "./orders";
+import { capstoneTableNames, storeCapstone } from "./storeCapstone";
 
 export interface MapTable {
   name: string;
@@ -187,6 +189,17 @@ export const storeStages: StoreStage[] = [
       ...variants,
       ...supply,
     ],
+  },
+  {
+    id: "capstone",
+    label: "The whole store, rebuilt from one export (capstone)",
+    module: 12,
+    tables: normalizeSchema(storeCapstone, capstoneTableNames).result.relations.map((t) => ({
+      name: t.name,
+      attrs: [...t.attrs],
+      pk: [...t.pk],
+      fks: t.fks.map((f) => ({ attrs: [...f.attrs], references: f.references })),
+    })),
   },
 ];
 

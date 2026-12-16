@@ -140,3 +140,18 @@ body {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* 12.2 certificate: when a page holds one, printing shows only the certificate. */
+@media print {
+  body:has(.print-certificate) * {
+    visibility: hidden;
+  }
+  body:has(.print-certificate) .print-certificate,
+  body:has(.print-certificate) .print-certificate * {
+    visibility: visible;
+  }
+  body:has(.print-certificate) .print-certificate {
+    position: absolute;
+    inset: 2cm 2cm auto 2cm;
+  }
+}

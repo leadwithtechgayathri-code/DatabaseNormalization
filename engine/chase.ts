@@ -98,7 +98,8 @@ export function chase(rel: Relation, parts: (ChasePart | Attr[])[]): Traced<Chas
     })),
     ...(rel.jds ?? []).map((j) => ({ label: fmtJD(j), parts: j.parts })),
   ];
-  const MAX_ROWS = 64;
+  // Rows a dependency may add before the chase gives up (wide schemas can add many).
+  const MAX_ROWS = 256;
   let added = 0;
   const generate = (parts: Attr[][]): ChaseSymbol[][] => {
     type P = Map<Attr, ChaseSymbol>;
@@ -174,7 +175,11 @@ export function chase(rel: Relation, parts: (ChasePart | Attr[])[]): Traced<Chas
     }
     if (changedAny || fullRow() !== null) continue;
     for (const jd of jds) {
-      const fresh = generate(jd.parts).slice(0, MAX_ROWS - T.length);
+      // Most "a"s first, so a capped pass still tries the rows closest to all "a"s.
+      const aCount = (r: ChaseSymbol[]) => r.filter((x) => x === "a").length;
+      const fresh = generate(jd.parts)
+        .sort((x, y) => aCount(y) - aCount(x))
+        .slice(0, MAX_ROWS - T.length);
       if (!fresh.length) continue;
       const first = T.length;
       for (const row of fresh) {

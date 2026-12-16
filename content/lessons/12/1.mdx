@@ -1,0 +1,423 @@
+<Screen layer="intuition" title="The old system's full export">
+
+QuantixKart is moving to a new database. The old system can only give you one thing: a **full export** — every sheet it ever kept, joined into one giant sheet.
+
+Customers, addresses, coupons, payments, shipments, products, categories, suppliers, product colours and sizes, warehouses and stock, order lines, returns and ratings: all of it, side by side.
+
+Your job is the job of this whole course: turn that sheet into a clean design, explain every step, and prove nothing was lost.
+
+You'll use every tool you've learned, in order:
+
+1. find the **rules** (dependencies),
+2. find the **key**,
+3. name the **normal form** and the **anomalies**,
+4. **normalize** — 3NF synthesis, then BCNF and 4NF table by table,
+5. **check** the result: lossless, rules preserved, every fact stored once,
+6. build it in **SQL** and join it back.
+
+</Screen>
+
+<Screen layer="visual" title="Meet StoreExport" visual={<DatasetTable dataset="storeCapstone" caption="StoreExport — the old system's full export" />}>
+
+Scroll the sheet sideways: **36 columns** and **17 rows**, for just six orders.
+
+Why 17 rows for eight order lines? The export also joined the **product options** sheet. The Backpack (P4) comes in two colours and two sizes, so each Backpack line appears **four times** — once per colour × size. The same happens to the Water Bottle (P3).
+
+That's the first clue that something here is an independent list, like `productVariants` in Module 10.
+
+</Screen>
+
+<Screen layer="visual" title="How much repeats?" visual={<CapstoneRepetition />}>
+
+Every business rule decides some facts. In this sheet each fact is copied into every row that mentions it:
+
+- Priya Sharma's (C1) name, email and phone are stored in **9 rows**.
+- The Backpack's price is stored in **8 rows**.
+- In all, **377 cells** repeat a fact stored elsewhere in the sheet.
+
+Each of those copies is a chance for the <TermLink id="update-anomaly">update anomaly</TermLink>.
+
+</Screen>
+
+<Screen layer="practice" title="Find the rules" visual={<DatasetDetective dataset="storeCapstone" suggestions="Pincode -> City, State
+City -> Pincode
+CustomerID -> AddressID
+ProductID -> WarehouseID
+OrderID, ProductID -> Qty
+ProductID -> Color" />}>
+
+The old team wrote down how the store works:
+
+- An **order** has one date, one customer, one delivery address, one coupon (or `NONE`), one payment and one shipment.
+- A **customer** has one name, email and phone. An **address** has one line and one pincode; a **pincode** has one city and state.
+- A **coupon** has one discount; a **payment** one method and date; a **shipment** one courier and ship date; a **courier** one name.
+- A **product** has one name, category, price and supplier. Categories, suppliers and warehouses have one name/city each.
+- A product has one **stock** count per warehouse. An **order line** (order + product) has one quantity, one warehouse it ships from and one returned quantity. A customer gives a product one **rating**.
+- A product's **colours** and **sizes** are independent lists.
+
+Test some guesses against the rows. Two to notice:
+
+- `CustomerID → AddressID` fails — Priya ships to two addresses (A1 and A5).
+- `City → Pincode` passes on these rows, but it isn't a rule: Coimbatore has many pincodes. **Data can disprove a rule, never prove it.**
+
+</Screen>
+
+<Screen layer="formal" title="The rules, written down">
+
+The rules above as dependencies — 15 functional dependencies and 2 multivalued ones:
+
+```
+OrderID → OrderDate, CustomerID, AddressID, CouponCode, PaymentID, ShipmentID
+CustomerID → CustomerName, CustomerEmail, CustomerPhone
+AddressID → AddressLine, Pincode
+Pincode → City, State
+CouponCode → DiscountPct
+PaymentID → PaymentMethod, PaidOn
+ShipmentID → CourierID, ShippedDate
+CourierID → CourierName
+ProductID → ProductName, CategoryID, UnitPrice, SupplierID
+CategoryID → CategoryName
+SupplierID → SupplierName, SupplierCity
+WarehouseID → WarehouseCity
+ProductID, WarehouseID → StockQty
+OrderID, ProductID → Qty, WarehouseID, ReturnedQty
+CustomerID, ProductID → Rating
+ProductID →→ Color
+ProductID →→ Size
+```
+
+Every later step works from this list, not from the rows.
+
+</Screen>
+
+<Screen layer="visual" title="Find the key" visual={<DatasetKeyFinder dataset="storeCapstone" />}>
+
+Use the shortcut from Module 4:
+
+- **Must be in every key:** `OrderID`, `ProductID`, `Color`, `Size` — no rule decides them.
+- **Never in a key:** 22 columns that appear only on the right of a rule.
+- **Maybe:** the 10 columns on both sides.
+
+The four "must" columns already decide everything, so there is exactly one <TermLink id="candidate-key">candidate key</TermLink>: `{OrderID, ProductID, Color, Size}`.
+
+Notice `{OrderID, ProductID}` is **not** a key here: the Backpack line in O201 has four rows, one per colour × size.
+
+</Screen>
+
+<Screen layer="visual" title="Which normal form?" visual={<NFCheck dataset="storeCapstone" fixLevels={[]} />}>
+
+The detector lists every violation:
+
+- **1NF ✓** — one value per cell.
+- **2NF ✗** — three partial dependencies: `OrderID` and `ProductID` each decide columns on their own, and so does `{OrderID, ProductID}` (part of the four-column key).
+- **3NF ✗** — twelve transitive ones, like `CustomerID → CustomerName…` and `Pincode → City, State`.
+- **4NF ✗** — `ProductID →→ Color` and `ProductID →→ Size`.
+
+StoreExport is only in **1NF**.
+
+</Screen>
+
+<Screen layer="practice" title="Cause the anomalies" visual={<CapstoneAnomalies />}>
+
+Try all three on the export:
+
+- **Insert** — add the new Phone Stand (P6). It has no order, so `OrderID` — part of the key — would be empty. Blocked.
+- **Update** — change one copy of a price. The other copies now disagree.
+- **Delete** — Rahul Nair (C4) has one order, O206, in one row. Delete it and his name, email and phone — and his address A4 — are gone.
+
+The same three anomalies from Module 0, on a much bigger sheet.
+
+</Screen>
+
+<Screen layer="intuition" title="A plan for a wide table">
+
+You could split StoreExport one violation at a time, like in Modules 6–8. With 36 columns that's slow, and every split means working out the rules of a big leftover table.
+
+Module 7.3 gave a faster route: **3NF synthesis** builds the tables straight from the rules — one small table per group of rules — and is always lossless and dependency preserving.
+
+So the plan is two stages:
+
+1. **Stage 1 — 3NF synthesis** on the whole export.
+2. **Stage 2 — check each small table** for BCNF and 4NF, and split any that fail.
+
+Small tables are easy to check, by you and by the engine.
+
+</Screen>
+
+<Screen layer="visual" title="Normalize it" visual={<CapstoneNormalize />}>
+
+Step through the two stages:
+
+1. The 15 groups of rules become **15 tables**: Orders, Customers, Addresses, Pincodes, Coupons, Payments, Shipments, Couriers, Products, Categories, Suppliers, Warehouses, Inventory, OrderItems and Ratings.
+2. None of them contains the key `{OrderID, ProductID, Color, Size}`, so synthesis adds a key table, **LineOptions**.
+3. Stage 2: LineOptions breaks 4NF — `ProductID →→ Color`. It splits off **ProductColors**, then **ProductSizes**.
+4. What's left of LineOptions is `(OrderID, ProductID)` — already inside OrderItems — so it's dropped.
+
+**17 tables**, linked by foreign keys. The last step shows **Lossless ✓** and **Dependencies preserved ✓**.
+
+</Screen>
+
+<Screen layer="formal" title="Why 3NF synthesis wasn't enough">
+
+3NF synthesis only reads **functional** dependencies. The independent colour and size lists are a <TermLink id="multivalued-dependency">multivalued dependency</TermLink>, so synthesis can't see them — they end up together in the key table.
+
+That's why the plan has a second stage: after synthesis, check every table against the **whole** list of dependencies, including MVDs, restricted to that table (`X →→ Y ∩ S` when `X ⊆ S`).
+
+Here every other table was already in BCNF: each has one rule, and its left side is the table's key.
+
+</Screen>
+
+<Screen layer="visual" title="Check the result" visual={<CapstoneResult />}>
+
+Each new table, checked on its own:
+
+- every one reaches **4NF** (most are reported as 5NF — no join dependencies are declared),
+- **0 repeated cells** in every table, down from **377**,
+- **612 cells** in the export, **290** across the new tables — and nothing is lost.
+
+Lossless and preserved come from the engine's chase and preservation tests in the previous screen's last step. Together, that's the goal from Module 0: **every fact stored once**.
+
+</Screen>
+
+<Screen layer="practice" title="Build it in SQL" visual={<CapstoneSQL />}>
+
+The console has created all 17 tables with their primary and foreign keys, plus the old StoreExport for comparison.
+
+1. **Show CREATE TABLE** — the new schema, parent tables first.
+2. **Run join to rebuild original** — a natural join of all 17 tables.
+3. **Compare row counts** — 17 rows from the join, 17 in the export, no invented rows.
+
+Then try the ready queries:
+
+- **Add the Phone Stand** — now it's one row in Products, no order needed (the insertion anomaly is gone).
+- **Rate a product that doesn't exist** — the foreign key refuses it.
+
+</Screen>
+
+<Screen layer="visual" title="QuantixKart, rebuilt">
+
+From one 36-column export to 17 small tables: this is the store's new database.
+
+<StoreMap module={12} lesson={1} />
+
+</Screen>
+
+<Screen layer="practice" title="Your turn">
+
+<Quiz
+  id="12.1-practice"
+  title="Practice"
+  questions={[
+    {
+      id: "p1",
+      prompt:
+        "A coupon's discount changes from 10% to 12%. How many rows change in the new design?",
+      options: [
+        {
+          text: "One row in Coupons",
+          correct: true,
+          explanation: "CouponCode → DiscountPct lives only in Coupons.",
+        },
+        {
+          text: "One row per order that used the coupon",
+          correct: false,
+          explanation: "Orders store only the CouponCode, not the discount.",
+        },
+        {
+          text: "Every row of StoreExport with that coupon",
+          correct: false,
+          explanation: "That's the old export — the update anomaly.",
+        },
+      ],
+    },
+    {
+      id: "p2",
+      prompt: "Why did 3NF synthesis add a key table?",
+      options: [
+        {
+          text: "No group of rules contained the whole key {OrderID, ProductID, Color, Size}",
+          correct: true,
+          explanation:
+            "Without a table holding a key, joining the tables back could lose or invent rows.",
+        },
+        {
+          text: "Because the export had too many columns",
+          correct: false,
+          explanation: "Width doesn't matter; containing a key does.",
+        },
+        {
+          text: "To store each order's total",
+          correct: false,
+          explanation: "Totals aren't stored in this design.",
+        },
+      ],
+    },
+    {
+      id: "p3",
+      prompt: "The store adds a third Backpack size, 40 L. What changes?",
+      options: [
+        {
+          text: "One new row in ProductSizes",
+          correct: true,
+          explanation: "Sizes are their own list now, independent of colours and orders.",
+        },
+        {
+          text: "One row per Backpack colour in ProductColors",
+          correct: false,
+          explanation: "Colours and sizes no longer live together.",
+        },
+        {
+          text: "New rows for every Backpack order line",
+          correct: false,
+          explanation: "That's what the export needed — the 4NF problem.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>
+
+<Screen layer="wrap-up" title="Wrap-up">
+
+<SummaryCard
+  points={[
+    "Start from the business rules, written as FDs and MVDs — the rows can only disprove a guess.",
+    "StoreExport's key is {OrderID, ProductID, Color, Size}; it is only in 1NF and has all three anomalies.",
+    "For a wide table, run 3NF synthesis first, then check each small table for BCNF and 4NF.",
+    "The result: 17 tables, lossless, every rule preserved, every fact stored once.",
+    "SQL proves it: the natural join of the 17 tables rebuilds the export exactly.",
+  ]}
+/>
+
+<CommonMistakes
+  items={[
+    {
+      mistake: "Reading rules off the sample rows (City → Pincode looked true).",
+      fix: "Ask how the business works; use the rows only to catch wrong guesses.",
+    },
+    {
+      mistake: "Stopping after 3NF synthesis.",
+      fix: "Synthesis ignores MVDs; check every new table for BCNF and 4NF.",
+    },
+    {
+      mistake: "Keeping a table whose columns already live in another table.",
+      fix: "Drop it — like LineOptions(OrderID, ProductID) inside OrderItems.",
+    },
+  ]}
+/>
+
+<InIndustry>
+
+This is what a real migration from spreadsheets or a legacy system looks like: an export, interviews to learn the rules, a target schema, and SQL scripts that load the old data and check row counts both ways. Teams also run the "rebuild and compare" check you just ran, to prove the migration lost nothing.
+
+</InIndustry>
+
+<Quiz
+  id="12.1"
+  questions={[
+    {
+      id: "q1",
+      prompt: "What is StoreExport's candidate key?",
+      options: [
+        {
+          text: "{OrderID, ProductID, Color, Size}",
+          correct: true,
+          explanation: "No rule decides these four, and together they decide everything.",
+        },
+        {
+          text: "{OrderID, ProductID}",
+          correct: false,
+          explanation: "One order line has a row per colour × size of its product.",
+        },
+        {
+          text: "{OrderID}",
+          correct: false,
+          explanation: "An order has several lines.",
+        },
+        {
+          text: "{ProductID, Color, Size}",
+          correct: false,
+          explanation: "A variant appears in many orders.",
+        },
+      ],
+    },
+    {
+      id: "q2",
+      prompt: "Which normal form is StoreExport in?",
+      options: [
+        {
+          text: "1NF",
+          correct: true,
+          explanation:
+            "Cells are atomic, but OrderID and ProductID decide columns on their own (partial dependencies).",
+        },
+        {
+          text: "2NF",
+          correct: false,
+          explanation: "Partial dependencies on parts of the key break 2NF.",
+        },
+        {
+          text: "3NF",
+          correct: false,
+          explanation: "It isn't even in 2NF.",
+        },
+        {
+          text: "BCNF",
+          correct: false,
+          explanation: "Fifteen rules start from something that isn't a key.",
+        },
+      ],
+    },
+    {
+      id: "q3",
+      prompt: "Which step finds the colour and size problem?",
+      options: [
+        {
+          text: "Stage 2: checking each table for 4NF",
+          correct: true,
+          explanation: "ProductID →→ Color breaks 4NF in the key table LineOptions.",
+        },
+        {
+          text: "Stage 1: 3NF synthesis",
+          correct: false,
+          explanation: "Synthesis only reads functional dependencies.",
+        },
+        {
+          text: "The chase",
+          correct: false,
+          explanation: "The chase tests losslessness; it doesn't look for violations.",
+        },
+      ],
+    },
+    {
+      id: "q4",
+      prompt: "How do you show the new design lost nothing? (Select all that apply.)",
+      multi: true,
+      options: [
+        {
+          text: "The chase ends with a row of all a's",
+          correct: true,
+          explanation: "That's the lossless-join test.",
+        },
+        {
+          text: "The natural join of the new tables gives exactly the export's rows",
+          correct: true,
+          explanation: "Same count, no invented rows — the SQL check.",
+        },
+        {
+          text: "Every rule can still be checked inside one table",
+          correct: true,
+          explanation: "Dependency preservation: no rule needs a join to enforce.",
+        },
+        {
+          text: "The new design has more tables than the old one",
+          correct: false,
+          explanation: "More tables proves nothing; a lossy split has more tables too.",
+        },
+      ],
+    },
+  ]}
+/>
+
+</Screen>

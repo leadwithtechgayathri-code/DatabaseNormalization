@@ -8,6 +8,7 @@ import {
   buildRelation,
   defaultTableName,
   finish,
+  type DraftTable,
   snap,
   uniqueName,
   type Decomposition,
@@ -17,7 +18,7 @@ import { naturalJoin, projectRows } from "./integrity";
 import { candidateKeys } from "./keys";
 import { checkNF, type NormalForm } from "./normalForms";
 import { projectFDs } from "./project";
-import type { Attr, FD, JoinDependency, MVD, Relation, Row, Traced } from "./types";
+import type { Attr, FD, JoinDependency, MVD, Relation, Row, Step, Traced } from "./types";
 import {
   fmtFD,
   fmtJD,
@@ -199,30 +200,26 @@ export function check4NF(rel: Relation): Traced<FourNFReport> {
   return { result: { inFourNF: violations.length === 0, keys, violations }, steps };
 }
 
-/**
- * 4NF decomposition: while a table has a non-trivial X → Y or X →→ Y with X not a key,
- * split it into X ∪ Y and the table minus Y (keeping X). FD violations are split first,
- * as in BCNF. Always lossless.
- */
-export function decompose4NF(rel: Relation, opts: NamingOptions = {}): Traced<Decomposition> {
-  validateRelation(rel);
-  const { steps, push } = stepper("4nf-split");
-  const taken = new Set<string>([rel.name]);
-  type T = { name: string; attrs: Attr[]; pk: Attr[] };
-  const pkOf = (attrs: Attr[]) =>
-    candidateKeys({ name: "", attrs, fds: projectFDs(rel.fds, attrs) }).result[0] ?? attrs;
-  const nameOf = (attrs: Attr[]) => opts.names?.[fmtList(attrs)] ?? defaultTableName(attrs);
-  let tables: T[] = [{ name: rel.name, attrs: [...rel.attrs], pk: pkOf(rel.attrs) }];
+/** First candidate key of the sub-table `attrs` (its FDs projected from `rel`). */
+const pkIn = (rel: Relation, attrs: Attr[]) =>
+  candidateKeys({ name: "", attrs, fds: projectFDs(rel.fds, attrs) }).result[0] ?? attrs;
 
-  push({
-    kind: "info",
-    title: "Look for a list that depends on a non-key",
-    reason:
-      "4NF needs every non-trivial X → Y and X →→ Y to have X as a key. " +
-      "We find one that breaks this, split the table on it, and repeat.",
-    highlight: { relations: [rel.name], tone: "info" },
-    snapshot: snap(tables),
-  });
+/**
+ * The splitting loop of 4NF decomposition, run on any starting tables (each a projection
+ * of `rel`): while a table has a non-trivial X → Y or X →→ Y (restricted to it) whose X
+ * is not a key of that table, split it on that dependency. Returns the new tables.
+ */
+export function split4NF(
+  rel: Relation,
+  start: DraftTable[],
+  opts: NamingOptions,
+  push: (s: Omit<Step, "id">) => Step,
+  taken: Set<string>,
+): DraftTable[] {
+  type T = DraftTable;
+  const pkOf = (attrs: Attr[]) => pkIn(rel, attrs);
+  const nameOf = (attrs: Attr[]) => opts.names?.[fmtList(attrs)] ?? defaultTableName(attrs);
+  let tables: T[] = [...start];
 
   for (let guard = 0; guard < 100; guard++) {
     let found: { t: T; X: Attr[]; Y: Attr[]; label: string } | null = null;
@@ -279,6 +276,31 @@ export function decompose4NF(rel: Relation, opts: NamingOptions = {}): Traced<De
     });
   }
 
+  return tables;
+}
+
+/**
+ * 4NF decomposition: while a table has a non-trivial X → Y or X →→ Y with X not a key,
+ * split it into X ∪ Y and the table minus Y (keeping X). FD violations are split first,
+ * as in BCNF. Always lossless.
+ */
+export function decompose4NF(rel: Relation, opts: NamingOptions = {}): Traced<Decomposition> {
+  validateRelation(rel);
+  const { steps, push } = stepper("4nf-split");
+  const taken = new Set<string>([rel.name]);
+  const start: DraftTable[] = [{ name: rel.name, attrs: [...rel.attrs], pk: pkIn(rel, rel.attrs) }];
+
+  push({
+    kind: "info",
+    title: "Look for a list that depends on a non-key",
+    reason:
+      "4NF needs every non-trivial X → Y and X →→ Y to have X as a key. " +
+      "We find one that breaks this, split the table on it, and repeat.",
+    highlight: { relations: [rel.name], tone: "info" },
+    snapshot: snap(start),
+  });
+
+  const tables = split4NF(rel, start, opts, push, taken);
   if (tables.length === 1)
     push({
       kind: "info",

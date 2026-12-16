@@ -86,5 +86,6 @@ describe("store map stages", () => {
     expect(stageForModule(10, 2).id).toBe("variants");
     expect(stageForModule(10, 3).id).toBe("supply");
     expect(stageForModule(11, 2).id).toBe("denormalized");
+    expect(stageForModule(12, 1).id).toBe("capstone");
   });
 });

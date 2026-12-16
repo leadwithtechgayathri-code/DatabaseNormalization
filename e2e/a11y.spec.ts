@@ -15,6 +15,7 @@ const pages = [
   "/learn/10/1",
   "/learn/11/1",
   "/learn/11/3",
+  "/learn/12/1",
   "/playground",
   // Developer gallery: every interactive component (dev server only).
   "/dev/components",
@@ -131,5 +132,59 @@ for (const theme of ["light", "dark"] as const) {
     await buy.click();
     await expect(page.getByText("Result (1 row)")).toBeVisible({ timeout: 15000 });
     await clean();
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`capstone screens and certificate have no axe violations (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem(
+        "normlab:v1",
+        JSON.stringify({ state: { theme: t, reduceMotion: true }, version: 0 }),
+      );
+    }, theme);
+    const clean = async (where: string) => {
+      const r = await new AxeBuilder({ page }).analyze();
+      expect(
+        r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+        where,
+      ).toEqual([]);
+    };
+    const goTo = async (title: string) => {
+      const heading = page.getByRole("heading", { name: title, exact: true });
+      for (let i = 0; i < 20 && !(await heading.isVisible()); i++) {
+        await page
+          .getByRole("navigation", { name: "Lesson screens" })
+          .getByRole("button", { name: /^Next:/ })
+          .click();
+      }
+      await expect(heading).toBeVisible();
+    };
+    await page.goto("/learn/12/1");
+    for (const title of [
+      "How much repeats?",
+      "Which normal form?",
+      "Cause the anomalies",
+      "Normalize it",
+      "Check the result",
+    ]) {
+      await goTo(title);
+      await clean(title);
+    }
+    await goTo("Build it in SQL");
+    await page.getByRole("button", { name: "Compare row counts" }).click();
+    await expect(page.getByRole("cell", { name: "Rebuilt by the join" })).toBeVisible({
+      timeout: 15000,
+    });
+    await clean("SQL");
+    await page.goto("/learn/12/2");
+    await goTo("Your progress");
+    await clean("progress");
+    await goTo("Your certificate");
+    await page.getByLabel("Your name, as it should appear").fill("Test Learner");
+    await expect(page.getByRole("region", { name: "Certificate of completion" })).toContainText(
+      "Test Learner",
+    );
+    await clean("certificate");
   });
 }

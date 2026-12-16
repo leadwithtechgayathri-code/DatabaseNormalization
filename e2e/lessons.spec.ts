@@ -24,7 +24,7 @@ test.describe("lesson click-through", () => {
           .click();
         await expect(progress).toHaveAttribute("aria-valuenow", String(i + 1));
       }
-      await expect(page.getByText("Completed")).toBeVisible();
+      await expect(page.getByText("Completed", { exact: true })).toBeVisible();
       expect(errors).toEqual([]);
     });
   }

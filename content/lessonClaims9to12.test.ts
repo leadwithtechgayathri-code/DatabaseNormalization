@@ -22,7 +22,17 @@ import {
   ratingSummary,
   revenueByCategory,
   rowsToChange,
+  checkFDOnRows,
+  detectAnomalies,
+  implies,
+  isSuperkey,
+  keyBuckets,
+  normalizeSchema,
+  parseFDs,
+  restrictMVD,
+  type FD,
 } from "@/engine";
+import { capstoneTableNames, storeCapstone } from "@/datasets/store/storeCapstone";
 import { getDataset } from "@/datasets/registry";
 import { splits } from "@/datasets/splits";
 import { presetById } from "@/datasets/detectorPresets";
@@ -271,5 +281,114 @@ describe("Module 11 claims", () => {
     const revenue = revenueByCategory(buildStarSchema(jan));
     expect(revenue[0]).toEqual({ Category: "Bags", Revenue: 2400 });
     expect(revenue[1]).toEqual({ Category: "Electronics", Revenue: 1798 });
+  });
+});
+
+describe("Module 12 claims", () => {
+  const rel = storeCapstone;
+  const rows = rel.rows!;
+  const trace = normalizeSchema(rel, capstoneTableNames);
+  const tables = trace.result.relations;
+
+  it("12.1: 36 columns, 17 rows, six orders; Backpack and Water Bottle lines appear four times", () => {
+    expect(rel.attrs).toHaveLength(36);
+    expect(rows).toHaveLength(17);
+    expect(new Set(rows.map((r) => r.OrderID)).size).toBe(6);
+    expect(new Set(rows.map((r) => `${r.OrderID} ${r.ProductID}`)).size).toBe(8);
+    expect(rows.filter((r) => r.OrderID === "O201" && r.ProductID === "P4")).toHaveLength(4);
+    expect(rows.filter((r) => r.OrderID === "O203" && r.ProductID === "P3")).toHaveLength(4);
+  });
+
+  it("12.1: C1 in 9 rows, the Backpack price in 8, 377 repeated cells", () => {
+    expect(rows.filter((r) => r.CustomerID === "C1")).toHaveLength(9);
+    expect(rows.filter((r) => r.ProductID === "P4")).toHaveLength(8);
+    expect(rows.find((r) => r.CustomerID === "C1")!.CustomerName).toBe("Priya Sharma");
+    expect(detectAnomalies(rel).result.totalRedundantCells).toBe(377);
+  });
+
+  it("12.1: CustomerID → AddressID fails on the rows (A1 vs A5); City → Pincode doesn't", () => {
+    const fd = (t: string) => {
+      const p = parseFDs(t);
+      if (!p.ok) throw new Error(t);
+      return checkFDOnRows(p.fds[0], rows);
+    };
+    const c = fd("CustomerID -> AddressID");
+    expect(c.consistent).toBe(false);
+    expect(c.reason).toContain("A1 vs A5");
+    expect(fd("City -> Pincode").consistent).toBe(true);
+    const cityPin: FD = { lhs: ["City"], rhs: ["Pincode"] };
+    expect(implies(rel.fds, cityPin)).toBe(false);
+  });
+
+  it("12.1: 15 FDs and 2 MVDs; buckets 4 / 22 / 10; one key", () => {
+    expect(rel.fds).toHaveLength(15);
+    expect(rel.mvds).toHaveLength(2);
+    const b = keyBuckets(rel);
+    expect(b.mustBeInKey).toEqual(["OrderID", "ProductID", "Color", "Size"]);
+    expect(b.neverInKey).toHaveLength(22);
+    expect(b.maybe).toHaveLength(10);
+    expect(candidateKeys(rel).result).toEqual([["OrderID", "ProductID", "Color", "Size"]]);
+    expect(isSuperkey(["OrderID", "ProductID"], rel)).toBe(false);
+  });
+
+  it("12.1: only 1NF — 3 partial, 12 transitive, 2 MVD violations", () => {
+    const nf = checkNF(rel).result;
+    expect(nf.highest).toBe("1NF");
+    expect(nf.violations.filter((v) => v.kind === "partial")).toHaveLength(3);
+    expect(nf.violations.filter((v) => v.kind === "transitive")).toHaveLength(12);
+    const four = highestNormalForm(rel).fourNF;
+    expect(four.violations.filter((v) => v.mvd)).toHaveLength(2);
+  });
+
+  it("12.1: deleting O206 (Rahul Nair's only row) loses C4 and address A4", () => {
+    expect(rows.filter((r) => r.CustomerID === "C4")).toHaveLength(1);
+    const del = detectAnomalies(rel).result.deletion.map((d) => d.reason);
+    expect(del.some((r) => r.includes("CustomerID = C4") && r.includes("Rahul Nair"))).toBe(true);
+    expect(del.some((r) => r.includes("AddressID = A4"))).toBe(true);
+  });
+
+  it("12.1: 15 synthesized tables plus LineOptions; 4NF splits; LineOptions dropped; 17 tables", () => {
+    const titles = trace.steps.map((s) => s.title);
+    expect(titles.filter((t) => t.startsWith("Create "))).toHaveLength(15);
+    expect(titles).toContain("Add a key table LineOptions");
+    expect(titles).toContain("ProductID →→ Color breaks 4NF in LineOptions");
+    expect(titles).toContain("Split LineOptions into ProductColors and LineOptions");
+    expect(titles).toContain("Split LineOptions into ProductSizes and LineOptions");
+    expect(titles).toContain("Drop LineOptions");
+    expect(tables).toHaveLength(17);
+    expect(trace.result.lost).toEqual([]);
+    expect(
+      chase(
+        rel,
+        tables.map((t) => t.attrs),
+      ).result.lossless,
+    ).toBe(true);
+  });
+
+  it("12.1: every table reaches 4NF with no repeated cells; 612 cells → 290", () => {
+    for (const t of tables) {
+      const mvds = rel.mvds.map((m) => restrictMVD(m, t.attrs)).filter((m) => m !== null);
+      expect(["4NF", "5NF"], t.name).toContain(highestNormalForm({ ...t, mvds }).highest);
+      expect(detectAnomalies(t).result.totalRedundantCells, t.name).toBe(0);
+    }
+    expect(rel.attrs.length * rows.length).toBe(612);
+    expect(tables.reduce((n, t) => n + t.attrs.length * t.rows!.length, 0)).toBe(290);
+  });
+
+  it("12.1: a coupon's discount lives only in Coupons", () => {
+    expect(tables.filter((t) => t.attrs.includes("DiscountPct")).map((t) => t.name)).toEqual([
+      "Coupons",
+    ]);
+  });
+
+  it("12.2: (A, B, C) with A → B, B → A is in 3NF but not BCNF", () => {
+    const p = parseFDs("A -> B; B -> A");
+    if (!p.ok) throw new Error("parse");
+    const r = { name: "R", attrs: ["A", "B", "C"], fds: p.fds };
+    expect(candidateKeys(r).result).toEqual([
+      ["A", "C"],
+      ["B", "C"],
+    ]);
+    expect(checkNF(r).result.highest).toBe("3NF");
   });
 });

@@ -10,6 +10,12 @@ export function useMDXComponents(): MDXComponents {
         <table {...props} />
       </ScrollX>
     ),
+    // Code blocks scroll sideways on small screens instead of widening the page.
+    pre: (props) => (
+      <ScrollX label="Code" className="rounded-md border border-border bg-surface-2">
+        <pre {...props} className="p-3 font-mono text-sm" />
+      </ScrollX>
+    ),
     ...lessonComponents,
   };
 }
