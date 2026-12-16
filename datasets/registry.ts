@@ -5,6 +5,9 @@ import { customerContacts } from "./store/customers";
 import { accountManagers } from "./store/accountManagers";
 import { customerPhones } from "./store/customerPhones";
 import { shipments } from "./store/shipments";
+import { productVariants } from "./store/productVariants";
+import { supplyChain } from "./store/supplyChain";
+import { febOrders } from "./store/lossySplit";
 import {
   abstractR,
   college,
@@ -24,6 +27,9 @@ export const datasets = {
   accountManagers,
   customerPhones,
   shipments,
+  productVariants,
+  supplyChain,
+  febOrders,
   library,
   students,
   hospital,

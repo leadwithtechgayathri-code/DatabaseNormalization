@@ -16,6 +16,15 @@ export interface MVD {
   id?: string;
 }
 
+/**
+ * Join dependency *(R1, …, Rn): the table always equals the join of its projections
+ * onto these column sets (CLAUDE.md §8.7, 5NF).
+ */
+export interface JoinDependency {
+  parts: Attr[][];
+  id?: string;
+}
+
 export type Cell = string | number | null;
 export type Row = Record<Attr, Cell>;
 
@@ -24,6 +33,7 @@ export interface Relation {
   attrs: Attr[];
   fds: FD[];
   mvds?: MVD[];
+  jds?: JoinDependency[];
   rows?: Row[];
 }
 

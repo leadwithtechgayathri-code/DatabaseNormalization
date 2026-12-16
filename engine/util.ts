@@ -1,4 +1,12 @@
-import { EngineValidationError, type Attr, type FD, type Relation, type Step } from "./types";
+import {
+  EngineValidationError,
+  type Attr,
+  type FD,
+  type JoinDependency,
+  type MVD,
+  type Relation,
+  type Step,
+} from "./types";
 
 /** Format a set of attributes the way lessons write it: {A, B}. */
 export const fmtSet = (attrs: Iterable<Attr>) => `{${[...attrs].join(", ")}}`;
@@ -8,6 +16,12 @@ export const fmtList = (attrs: Iterable<Attr>) => [...attrs].join(", ");
 
 /** Format an FD the way lessons write it: A, B → C. */
 export const fmtFD = (fd: FD) => `${fmtList(fd.lhs)} → ${fmtList(fd.rhs)}`;
+
+/** Multivalued dependency, written X →→ Y. */
+export const fmtMVD = (mvd: MVD) => `${fmtList(mvd.lhs)} →→ ${fmtList(mvd.rhs)}`;
+
+/** Join dependency, written *(A, B; B, C). */
+export const fmtJD = (jd: JoinDependency) => `*(${jd.parts.map(fmtList).join("; ")})`;
 
 /** Format a table's schema the way lessons write it: Orders(OrderID, OrderDate). */
 export const fmtSchema = (name: string, attrs: Iterable<Attr>) => `${name}(${fmtList(attrs)})`;
@@ -61,5 +75,29 @@ export function validateRelation(rel: Relation): void {
         throw new EngineValidationError(
           `The dependency "${fmtFD(fd)}" uses "${a}", which is not a column of ${rel.name}.`,
         );
+  }
+  for (const mvd of rel.mvds ?? []) {
+    if (mvd.lhs.length === 0 || mvd.rhs.length === 0)
+      throw new EngineValidationError(
+        `The multivalued dependency "${fmtMVD(mvd)}" needs attributes on both sides of the arrow.`,
+      );
+    for (const a of [...mvd.lhs, ...mvd.rhs])
+      if (!seen.has(a))
+        throw new EngineValidationError(
+          `The multivalued dependency "${fmtMVD(mvd)}" uses "${a}", which is not a column of ${rel.name}.`,
+        );
+  }
+  for (const jd of rel.jds ?? []) {
+    for (const a of jd.parts.flat())
+      if (!seen.has(a))
+        throw new EngineValidationError(
+          `The join dependency "${fmtJD(jd)}" uses "${a}", which is not a column of ${rel.name}.`,
+        );
+    const covered = new Set(jd.parts.flat());
+    const missing = rel.attrs.filter((a) => !covered.has(a));
+    if (missing.length)
+      throw new EngineValidationError(
+        `The join dependency "${fmtJD(jd)}" must cover every column of ${rel.name}; it misses ${fmtList(missing)}.`,
+      );
   }
 }

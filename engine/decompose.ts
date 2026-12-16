@@ -58,11 +58,11 @@ export function defaultTableName(determinant: Attr[]): string {
   return /[^aeiou]y$/i.test(base) ? `${base.slice(0, -1)}ies` : `${base}s`;
 }
 
-function nameFor(determinant: Attr[], opts: NamingOptions) {
+export function nameFor(determinant: Attr[], opts: NamingOptions) {
   return opts.names?.[fmtList(determinant)] ?? defaultTableName(determinant);
 }
 
-function uniqueName(name: string, taken: Set<string>) {
+export function uniqueName(name: string, taken: Set<string>) {
   let n = name;
   for (let i = 2; taken.has(n); i++) n = `${name}${i}`;
   taken.add(n);
@@ -116,11 +116,15 @@ export function inferForeignKeys(relations: SchemaRelation[]): SchemaRelation[] 
   });
 }
 
-const snap = (rels: { name: string; attrs: Attr[]; pk: Attr[] }[]): DecompositionSnapshot => ({
+/** Snapshot of the tables at one step of a decomposition (what DecompositionView draws). */
+export const snap = (
+  rels: { name: string; attrs: Attr[]; pk: Attr[] }[],
+): DecompositionSnapshot => ({
   relations: rels.map((r) => ({ name: r.name, attrs: [...r.attrs], pk: [...r.pk] })),
 });
 
-function finish(
+/** Adds FK link steps and the final "Done" step, and runs the preservation test. */
+export function finish(
   rel: Relation,
   relations: SchemaRelation[],
   push: (s: Omit<Step, "id">) => Step,

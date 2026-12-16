@@ -1,4 +1,4 @@
-import type { FD } from "./types";
+import type { FD, MVD } from "./types";
 
 export interface ParseError {
   message: string;
@@ -72,3 +72,33 @@ const err = (message: string, position: number): ParseResult => ({
   ok: false,
   error: { message, position },
 });
+
+export type MVDParseResult = { ok: true; mvds: MVD[] } | { ok: false; error: ParseError };
+
+const MVD_ARROW = /->>|→→|↠/;
+
+/**
+ * Parse multivalued dependencies such as `"ProductID ->> Color; ProductID ->> Size"`.
+ * Arrows: `->>`, `→→`, `↠`. Same separators and errors as parseFDs.
+ */
+export function parseMVDs(text: string): MVDParseResult {
+  const re = /[^;\n]+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const chunk = m[0];
+    if (chunk.trim() === "") continue;
+    if (!MVD_ARROW.test(chunk)) {
+      return {
+        ok: false,
+        error: {
+          message: `"${chunk.trim()}" needs a double arrow. Write a multivalued dependency like ProductID ->> Color.`,
+          position: m.index + lead(chunk),
+        },
+      };
+    }
+  }
+  // Swap each double arrow for a single one of the same length, so error positions still line up.
+  const single = text.replace(/->>/g, "-> ").replace(/→→/g, "->").replace(/↠/g, "→");
+  const r = parseFDs(single);
+  return r.ok ? { ok: true, mvds: r.fds } : r;
+}
