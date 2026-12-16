@@ -17,6 +17,7 @@ const pages = [
   "/learn/11/3",
   "/learn/12/1",
   "/playground",
+  "/challenges",
   // Developer gallery: every interactive component (dev server only).
   "/dev/components",
 ];
@@ -32,6 +33,11 @@ for (const path of pages) {
       }, theme);
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      // Reduce motion still fades screens in; measure contrast only once fades are done.
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => a.playState !== "running"),
+      );
+      await page.waitForTimeout(300);
       const results = await new AxeBuilder({ page }).analyze();
       const summary = results.violations.map(
         (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
@@ -186,5 +192,35 @@ for (const theme of ["light", "dark"] as const) {
       "Test Learner",
     );
     await clean("certificate");
+  });
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`a challenge with feedback and solution has no axe violations (${theme})`, async ({
+    page,
+  }) => {
+    await page.addInitScript((t) => {
+      localStorage.setItem(
+        "normlab:v1",
+        JSON.stringify({ state: { theme: t, reduceMotion: true }, version: 0 }),
+      );
+    }, theme);
+    for (const id of ["keys-reviews", "decompose-orders-3nf"]) {
+      await page.goto(`/challenges/${id}`);
+      if (id === "keys-reviews") {
+        await page.getByRole("button", { name: "ReviewID", exact: true }).click();
+        await page.getByRole("button", { name: /^Add key/ }).click();
+      } else {
+        await page.getByLabel(/^Your tables/).fill("Orders(OrderID, OrderDate)");
+      }
+      await page.getByRole("button", { name: "Check answer" }).click();
+      await expect(page.getByText(/^Not quite/)).toBeVisible();
+      await page.getByRole("button", { name: "Show worked solution" }).click();
+      const r = await new AxeBuilder({ page }).analyze();
+      expect(
+        r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+        id,
+      ).toEqual([]);
+    }
   });
 }
